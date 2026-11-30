@@ -117,6 +117,11 @@ window.dash = (function () {
   .ac .pill.bad { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
   .ac .pill.warn { background: color-mix(in srgb, var(--amber) 20%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--color-fg)); }
   .ac .pill.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+  .ac .srch { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ac .srch input { flex: 1 1 260px; min-width: 0; font: inherit; padding: 9px 12px; border: 1px solid var(--color-border-line); border-radius: 999px; background: var(--color-panel); color: var(--color-fg); }
+  .ac .srch input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .ac .srch select, .ac #f-etapa { font: inherit; padding: 8px 10px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg); }
+  .ac #b-res { max-height: 520px; overflow: auto; }
   .ac .ok-t { color: var(--green); font-weight: 700; }
   .ac .d-bad { color: var(--red); font-weight: 700; }
   .ac .d-warn { color: color-mix(in srgb, var(--amber) 75%, var(--color-fg)); font-weight: 600; }
@@ -169,6 +174,28 @@ window.dash = (function () {
       <span class="sub" data-draw="t-cer-sub" data-source="resumen">—</span>
     </div>
   </section>
+
+<section class="sec" id="buscar">
+  <h2>Buscar aviso</h2>
+  <div class="srch">
+    <select id="b-campo" class="dash-select" aria-label="Buscar en">
+      <option value="todo">Buscar en todo</option>
+      <option value="id">N° AC (AC-XX-XX)</option>
+      <option value="api">API</option>
+      <option value="exc">Excipiente / materia prima</option>
+      <option value="cod">Código</option>
+      <option value="prod">Producto</option>
+    </select>
+    <input id="b-texto" type="search" placeholder="Ej.: AC-21-26, ibuprofeno, 130114, Disilden…" aria-label="Texto a buscar" autocomplete="off">
+    <span class="muted" id="b-cuenta"></span>
+  </div>
+  <div class="tw" id="b-res" hidden>
+    <table data-source="reg" data-row-key="id">
+      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th data-field="tipo">Tipo de cambio</th><th class="num" data-field="apertura">Apertura</th><th data-field="area">Área</th><th data-field="descripcion">Descripción</th><th data-field="productos">Producto / MP / código</th><th data-field="api">API</th><th data-field="pendiente">Pendiente</th></tr></thead>
+      <tbody id="b-tb"></tbody>
+    </table>
+  </div>
+</section>
 
   <section class="sec" id="meta-emision">
     <h2>Indicador de emisión · meta 90%</h2>
@@ -379,7 +406,7 @@ dash.loader('reg', {
   fn: ({answer}) => {
     const v = (answer && answer.values) || [];
     if (!v.length) throw new Error('REG_AC no devolvió filas.');
-    const t = acTabla(v, {id: 'ID_Registro', apertura: 'Fecha_Apertura', estado: 'Estado', criticidad: 'Criticidad', descripcion: 'Descripción', area: 'Área Responsable por Resolver', responsable: 'Nombre y Cargo Responsable', pendiente: 'Acción a Implementar', cierre: 'Fecha_Cierre', etapa: 'Etapa QA-002', compromiso: 'Fecha compromiso', tipo: 'Tipo de cambio'});
+    const t = acTabla(v, {id: 'ID_Registro', apertura: 'Fecha_Apertura', estado: 'Estado', criticidad: 'Criticidad', descripcion: 'Descripción', area: 'Área Responsable por Resolver', responsable: 'Nombre y Cargo Responsable', pendiente: 'Acción a Implementar', cierre: 'Fecha_Cierre', etapa: 'Etapa QA-002', compromiso: 'Fecha compromiso', tipo: 'Tipo de cambio', origen: 'ID_Origen', api: 'API', codigo: '(CÓDIGO MP)', productos: 'Productos, Equipos y Procesos MP', detalle: 'Detalle del cambio', equipo: 'Nuevo Equipo/Máquina', motivo: 'Motivo - 1'});
     t.rows = t.rows.filter((r) => r.id).map((r) => ({...r, apertura: acFecha(r.apertura), cierre: acFecha(r.cierre), compromiso: acFecha(r.compromiso)}));
     return t;
   }
@@ -929,6 +956,54 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
       tb.appendChild(tr);
     }
   });
+})();
+</script>
+
+<script>
+(function () {
+  const sinT = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const NA = (s) => { const t = String(s || '').trim(); return /^(n\/?a|-|nulo)?$/i.test(t) ? '' : t; };
+  const campos = {
+    id: (r) => [r.id, r.origen],
+    api: (r) => [r.api, r.descripcion, r.detalle],
+    exc: (r) => [r.productos, r.codigo, r.descripcion, r.detalle],
+    cod: (r) => [r.codigo, r.productos, r.detalle, r.descripcion],
+    prod: (r) => [r.productos, r.descripcion, r.detalle],
+    todo: (r) => [r.id, r.descripcion, r.detalle, r.productos, r.codigo, r.api, r.equipo, r.motivo, r.tipo, r.area, r.responsable, r.pendiente]
+  };
+  const inp = document.getElementById('b-texto'), sel = document.getElementById('b-campo');
+  function buscar() {
+    const tb = document.getElementById('b-tb'), box = document.getElementById('b-res'), cnt = document.getElementById('b-cuenta');
+    tb.replaceChildren();
+    const q = sinT(inp.value).trim();
+    const d = dash.data('reg');
+    if (!q || d.status !== 'ok') { box.hidden = true; cnt.textContent = ''; return; }
+    const partes = q.split(/\s+/).filter(Boolean);
+    const f = campos[sel.value] || campos.todo;
+    let rows = d.data.filter((r) => { const t = sinT(f(r).map(NA).join(' | ')); return partes.every((p) => t.includes(p)); });
+    if (sel.value === 'exc') rows = rows.filter((r) => !/API/.test(r.tipo || '') || sinT(r.productos).includes(q));
+    rows.sort((a, b) => (b.apertura || '').localeCompare(a.apertura || ''));
+    cnt.textContent = rows.length ? rows.length + ' aviso(s) encontrado(s)' : 'Sin resultados';
+    box.hidden = !rows.length;
+    for (const r of rows.slice(0, 200)) {
+      const tr = document.createElement('tr');
+      acCell(tr, r.id, 'id');
+      const te = acCell(tr, ''); const p = document.createElement('span');
+      p.className = 'pill ' + (r.estado === 'Abierto' ? 'bad' : r.estado === 'En Seguimiento' ? 'warn' : /Cerrado|RESUELTO/.test(r.estado) ? 'ok' : '');
+      p.textContent = r.estado === 'Abierto' ? 'Por emitir' : r.estado; te.appendChild(p);
+      acCell(tr, r.tipo || '—', 'nw');
+      acCell(tr, r.apertura ? acDMY(r.apertura) : '—', 'nw');
+      acCell(tr, NA(r.area) || '—');
+      acCell(tr, r.descripcion, 'desc');
+      acCell(tr, [NA(r.productos), NA(r.codigo) && !sinT(r.productos).includes(sinT(r.codigo)) ? 'Cód. ' + NA(r.codigo) : ''].filter(Boolean).join(' · ') || '—', 'desc');
+      acCell(tr, NA(r.api) || '—');
+      acCell(tr, NA(r.pendiente) || '—', 'desc');
+      tb.appendChild(tr);
+    }
+  }
+  let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(buscar, 200); });
+  sel.addEventListener('change', buscar);
+  dash.onData(buscar);
 })();
 </script>
 
