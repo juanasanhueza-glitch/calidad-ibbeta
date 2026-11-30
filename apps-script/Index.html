@@ -939,7 +939,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   </div>
   <article class="inf" id="inf-doc"></article>
 </div>
-<style>
+<style id="inf-css">
   #informe { font-family: Arial, Helvetica, sans-serif; }
   .inf-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-bottom: 14px; }
   .inf-bar button { font: 600 13px Arial, sans-serif; border-radius: 999px; padding: 7px 16px; cursor: pointer; border: 1px solid #1F3864; background: #fff; color: #1F3864; }
@@ -981,11 +981,17 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   .inf .tcard .td { font-size: 11px; color: #5D6B7E; }
   .inf .tcard .td.hot { color: #B42F2F; font-weight: 700; }
   .inf .pag2 h2:first-child { margin-top: 0; }
-  @media print { .inf .tcard, .inf .barc i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .inf .kpis, .inf .tgrid { break-inside: avoid; } }
+  @media print { .inf .tcard, .inf .barc i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .inf .kpis { break-inside: avoid; } }
   .inf footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #DCE3EE; color: #5D6B7E; font-size: 10.5px; }
   body.ver-informe .wrap > .barra, body.ver-informe .wrap > .ac { display: none; }
+  @page { size: A4 portrait; margin: 14mm 12mm 16mm;
+      @bottom-left { content: "Informe de Gestión y Control de Cambios · PL-QA-002.01"; font: 8pt Arial, sans-serif; color: #5D6B7E; }
+      @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt Arial, sans-serif; color: #5D6B7E; } }
   @media print {
-    @page { size: A4; margin: 12mm; }
+    .inf { font-size: 10.5pt; width: auto; }
+    .inf h2 { break-after: avoid; page-break-after: avoid; }
+    .inf .kpi, .inf .tcard, .inf table, .inf ul.claves, .inf header { break-inside: avoid; page-break-inside: avoid; }
+    .inf .tw2 { overflow: visible; }
     html, body { background: #fff !important; }
     .wrap { padding: 0 !important; max-width: none !important; }
     .no-print { display: none !important; }
@@ -1133,7 +1139,17 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
     document.getElementById('informe').hidden = false; document.body.classList.add('ver-informe'); window.scrollTo(0, 0);
   };
   document.getElementById('inf-volver').addEventListener('click', () => { document.getElementById('informe').hidden = true; document.body.classList.remove('ver-informe'); });
-  document.getElementById('inf-imprimir').addEventListener('click', () => window.print());
+  // Imprime el informe en una ventana propia (A4), para que no se corte dentro del marco de la página.
+  document.getElementById('inf-imprimir').addEventListener('click', () => {
+    const css = document.getElementById('inf-css').textContent;
+    const html = '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Informe Gestión y Control de Cambios</title><style>' + css +
+      '\nhtml,body{margin:0;background:#fff;font-family:Arial,Helvetica,sans-serif}.no-print{display:none!important}@media screen{.inf{margin:16px auto}}</style></head><body><div id="informe">' +
+      document.getElementById('inf-doc').outerHTML + '</div><script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>';
+    let w = null;
+    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    if (!w) { window.print(); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  });
 })();
 </script>
 
