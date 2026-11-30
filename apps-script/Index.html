@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>
+  :root { --font-anthropic-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; --font-anthropic-serif: Georgia, "Times New Roman", serif;
+    --cds-font-size-caption: 12.5px; --cds-font-size-body: 14.5px; --cds-font-size-heading: 19px; --cds-font-size-title: 30px;
+    --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-xl: 30px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-radius: 8px;
+    --color-bg: #F5F7FB; --color-panel: #FFFFFF; --color-fg: #1B2430; --color-fg-muted: #5D6B7E; --cds-text-secondary: #5D6B7E; --color-border-line: #DCE3EE; color-scheme: light; }
+  @media (prefers-color-scheme: dark) { :root { --color-bg: #10151E; --color-panel: #18202C; --color-fg: #E6ECF5; --color-fg-muted: #9AA8BC; --cds-text-secondary: #9AA8BC; --color-border-line: #2A3546; color-scheme: dark; } }
+  html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 40px; }
+  .barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .barra button { font: inherit; font-weight: 600; color: #fff; background: #1F3864; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .barra button:disabled { opacity: .6; cursor: wait; }
+  .barra .err { color: #D64545; font-weight: 600; }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+// Reemplazo mínimo del motor del panel: lee la planilla con Apps Script y redibuja.
+window.dash = (function () {
+  const loaders = {}, calcs = [], draws = new Map(), cbs = [], cache = {};
+  let estado = 'loading', mensaje = '';
+  const data = (id) => estado === 'ok' ? {status: 'ok', data: cache[id] ?? [], columns: (cache[id + '#cols'] || [])} : {status: estado, data: [], message: mensaje};
+  const correr = (name) => { const fn = draws.get(name); if (!fn) return; document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { try { fn(el); } catch (e) { console.error(name, e); } }); };
+  const todo = () => { for (const n of draws.keys()) correr(n); cbs.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); };
+  function cargar(raw) {
+    for (const id in loaders) {
+      const t = loaders[id]({answer: {values: raw[id] || []}});
+      cache[id] = Array.isArray(t) ? t : t.rows; cache[id + '#cols'] = t.columns;
+    }
+    for (const c of calcs) cache[c.id] = c.fn(...c.inputs.map((i) => cache[i] ?? []));
+    estado = 'ok'; todo();
+  }
+  let ancho = window.innerWidth;
+  window.addEventListener('resize', () => { if (Math.abs(window.innerWidth - ancho) > 30) { ancho = window.innerWidth; todo(); } });
+  return {
+    loader: (id, o) => { loaders[id] = o.fn; },
+    calc: (id, o) => { calcs.push({id, inputs: o.inputs, fn: o.fn}); },
+    data, onData: (f) => { cbs.push(f); f(); },
+    draw: (name, fn) => { if (fn) draws.set(name, fn); correr(name); },
+    colors: ['#3B6FD8', '#E59A2B', '#24A07A', '#D64545', '#8E5BD6'],
+    params: () => ({}), setParams() {}, resetParams() {}, refresh() { window.acActualizar(); },
+    _cargar: cargar, _error: (m) => { estado = 'error'; mensaje = m; todo(); }
+  };
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+<div class="barra"><span id="sello">Leyendo la planilla…</span><button id="btn-act" type="button">↻ Actualizar</button></div>
+<style>
+  .ac { --navy: #1F3864; --navy2: #2F5597; --blue: #3B6FD8; --red: #D64545; --amber: #E59A2B; --green: #24A07A; --ink-on: #FFFFFF;
+        --tint: 11%; display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ac { --navy: #8FB0F0; --navy2: #2F5597; --blue: #7FA6F5; --red: #F07B7B; --amber: #F2B860; --green: #5CCFA6; --tint: 18%; } }
+  :root[data-theme="dark"] .ac { --navy: #8FB0F0; --navy2: #2F5597; --blue: #7FA6F5; --red: #F07B7B; --amber: #F2B860; --green: #5CCFA6; --tint: 18%; }
+  .ac h2 { font-size: var(--cds-font-size-heading); font-weight: 600; margin: 0; color: var(--navy); display: flex; align-items: center; gap: 10px; text-wrap: balance; }
+  .ac h2::before { content: ""; width: 6px; height: 1.1em; border-radius: 3px; background: linear-gradient(180deg, var(--blue), var(--navy2)); flex: none; }
+  .ac h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: 600; }
+  .ac p { margin: 0; line-height: 1.5; max-width: 76ch; }
+  .ac a { color: var(--blue); }
+  .ac .muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ac .sec { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+  .ac .hero { background: linear-gradient(120deg, #1F3864 0%, #2F5597 55%, #3B6FD8 100%); color: #fff; border-radius: calc(var(--cds-radius) * 2); padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px -12px rgba(31,56,100,.55); position: relative; overflow: hidden; }
+  .ac .hero::after { content: ""; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.18), transparent 70%); }
+  .ac .hero h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; color: #fff; }
+  .ac .hero p { color: rgba(255,255,255,.92); }
+  .ac .hero b { color: #fff; font-variant-numeric: tabular-nums; }
+  .ac .hero a { color: #CFE0FF; }
+  .ac .hero .hmeta { font-size: var(--cds-font-size-caption); color: rgba(255,255,255,.78); }
+  .ac .live { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); padding: 2px 10px; border-radius: 999px; font-size: var(--cds-font-size-caption); font-weight: 600; letter-spacing: .03em; }
+  .ac .live i { width: 8px; height: 8px; border-radius: 50%; background: #5CF0B5; box-shadow: 0 0 0 0 rgba(92,240,181,.7); animation: acPulse 1.8s infinite; }
+  @keyframes acPulse { 0% { box-shadow: 0 0 0 0 rgba(92,240,181,.7); } 70% { box-shadow: 0 0 0 8px rgba(92,240,181,0); } 100% { box-shadow: 0 0 0 0 rgba(92,240,181,0); } }
+  @media (prefers-reduced-motion: reduce) { .ac .live i { animation: none; } .ac .mcard, .ac .state { transition: none; } }
+  .ac .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--cds-gap-md); }
+  .ac .state { --c: var(--blue); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-lg); background: linear-gradient(160deg, color-mix(in srgb, var(--c) var(--tint), var(--color-panel)) 0%, var(--color-panel) 75%); display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; transition: transform .15s ease, box-shadow .15s ease; }
+  .ac .state:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--c) 70%, transparent); }
+  .ac .state.s1 { --c: var(--red); } .ac .state.s2 { --c: var(--amber); } .ac .state.s3 { --c: var(--green); }
+  .ac .state .k { display: flex; align-items: center; gap: 8px; font-size: var(--cds-font-size-caption); letter-spacing: .05em; text-transform: uppercase; font-weight: 600; color: var(--c); }
+  .ac .state .k::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .ac .state .n { font-family: var(--font-anthropic-serif); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--c); }
+  .ac .state .sub { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.55; }
+  .ac .state .sub b { color: var(--color-fg); font-variant-numeric: tabular-nums; }
+  .ac .meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; align-items: center; padding: var(--cds-gap-md); border-radius: 14px; border: 1px solid var(--color-border-line); background: color-mix(in srgb, var(--blue) 5%, transparent); }
+  .ac .meta .pct { font-size: 2.4rem; font-weight: 700; line-height: 1; grid-row: span 2; font-variant-numeric: tabular-nums; }
+  .ac .meta .k { font-weight: 600; color: var(--navy); }
+  .ac .meta .gauge { position: relative; height: 14px; border-radius: 999px; background: var(--color-border-line); overflow: visible; grid-column: 1 / -1; }
+  .ac .meta .gauge i { display: block; height: 100%; border-radius: 999px; transition: width .8s ease; }
+  .ac .meta .gauge b { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--navy); }
+  .ac .meta .gauge em { position: absolute; top: 18px; transform: translateX(-50%); font-style: normal; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); white-space: nowrap; }
+  .ac .meta .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ac .dist { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--color-border-line); }
+  .ac .dist span { display: block; height: 100%; transition: width .6s ease; }
+  .ac .distl { display: flex; flex-wrap: wrap; gap: 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ac .distl span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+  .ac .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-xl); }
+  .ac .two > * { min-width: 0; }
+  .ac .card { border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-lg); background: var(--color-panel); display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ac .chart { min-height: 150px; position: relative; }
+  .ac .chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+  .ac .chart svg text.v { fill: var(--color-fg); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ac .tw { overflow-x: auto; border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 1.5); }
+  .ac table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; }
+  .ac th, .ac td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ac th { color: #fff; font-weight: 600; white-space: nowrap; background: var(--navy2); position: sticky; top: 0; }
+  .ac tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--blue) 4%, transparent); }
+  .ac tbody tr:hover td { background: color-mix(in srgb, var(--blue) 10%, transparent); }
+  .ac td.num, .ac th.num { text-align: right; }
+  .ac .nw { white-space: nowrap; }
+  .ac .id { white-space: nowrap; font-weight: 600; color: var(--navy); }
+  .ac .desc { min-width: 220px; max-width: 380px; }
+  .ac .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; white-space: nowrap; font-weight: 600; background: color-mix(in srgb, var(--blue) 14%, transparent); color: var(--navy); }
+  .ac .pill.bad { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+  .ac .pill.warn { background: color-mix(in srgb, var(--amber) 20%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--color-fg)); }
+  .ac .pill.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+  .ac .d-bad { color: var(--red); font-weight: 700; }
+  .ac .d-warn { color: color-mix(in srgb, var(--amber) 75%, var(--color-fg)); font-weight: 600; }
+  .ac .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .ac .mail { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--cds-gap-md); }
+  .ac .mcard { --c: var(--blue); border: 1px solid var(--color-border-line); border-left: 5px solid var(--c); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-md) var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); background: var(--color-panel); min-width: 0; transition: transform .15s ease, box-shadow .15s ease; }
+  .ac .mcard.hot { --c: var(--red); } .ac .mcard.mid { --c: var(--amber); }
+  .ac .mcard:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--c) 80%, transparent); }
+  .ac .mcard .who { font-weight: 600; overflow-wrap: anywhere; }
+  .ac .mcard .ids { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); overflow-wrap: anywhere; }
+  .ac .mcard a.btn { align-self: flex-start; margin-top: var(--cds-gap-xs); text-decoration: none; background: linear-gradient(120deg, var(--navy2), var(--blue)); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: var(--cds-font-size-caption); font-weight: 600; box-shadow: 0 4px 12px -6px rgba(59,111,216,.8); }
+  .ac .mcard a.btn:hover { filter: brightness(1.08); }
+  .ac .mcard .prog { align-self: flex-start; font-size: var(--cds-font-size-caption); font-weight: 600; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--blue) 16%, transparent); color: var(--navy); animation: acPulse 2.4s ease-in-out infinite; }
+  .ac .mcard .prog.done { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); animation: none; }
+  .ac .mcard.sched { --c: var(--blue); }
+  .ac .mcard.sched a.btn { background: var(--color-border-line); color: var(--color-fg-muted); box-shadow: none; }
+  @keyframes acPulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .ac .mcard .prog { animation: none; } }
+  .ac .mcard .nomail { font-size: var(--cds-font-size-caption); color: var(--red); }
+  .ac ul.done { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--cds-gap-sm); line-height: 1.5; }
+  .ac ul.done li { padding: 10px 12px 10px 36px; position: relative; border-radius: var(--cds-radius); background: color-mix(in srgb, var(--green) 8%, transparent); }
+  .ac ul.done li::before { content: "✓"; position: absolute; left: 12px; top: 9px; color: var(--green); font-weight: 700; }
+  .ac .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-md); counter-reset: s; }
+  .ac .how div { background: color-mix(in srgb, var(--blue) 8%, transparent); border: 1px solid color-mix(in srgb, var(--blue) 22%, transparent); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-md) var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); }
+  .ac .how .step { font-size: var(--cds-font-size-caption); color: var(--blue); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+</style>
+
+<div class="ac" lang="es">
+  <header class="hero" id="cabecera">
+    <span class="live"><i></i>EN VIVO</span>
+    <h1>Panel de Avisos de Cambio</h1>
+    <p data-read>Hoy hay <b data-draw="k-pe" data-source="resumen" data-field="por_emitir" data-row="0">—</b> avisos por emitir (el más antiguo lleva <b data-draw="k-old" data-source="resumen" data-field="mas_antiguo" data-row="0">—</b> días), <b data-draw="k-seg" data-source="resumen" data-field="seguimiento" data-row="0">—</b> en seguimiento y <b data-draw="k-cer" data-source="resumen" data-field="cerrados" data-row="0">—</b> cerrados.</p>
+    <span class="hmeta">Se lee directo de la copia mejorada <a href="https://docs.google.com/spreadsheets/d/1Tu8rQZ--_Taii3fzkD2_kq75vNt14CeIP14San87pjQ/edit" target="_blank" rel="noopener">PL-QA-002.01 Control de Cambio 2026 (propuesta)</a> · QA-002 Ed. 11</span>
+  </header>
+
+  <section class="states" id="estados">
+    <div class="state s1">
+      <span class="k">Por emitir</span>
+      <span class="n" data-draw="t-pe" data-source="resumen" data-field="por_emitir" data-row="0">—</span>
+      <span class="sub" data-draw="t-pe-sub" data-source="resumen">—</span>
+    </div>
+    <div class="state s2">
+      <span class="k">Redactados y firmados · en seguimiento</span>
+      <span class="n" data-draw="t-seg" data-source="resumen" data-field="seguimiento" data-row="0">—</span>
+      <span class="sub" data-draw="t-seg-sub" data-source="resumen">—</span>
+    </div>
+    <div class="state s3">
+      <span class="k">Cerrados</span>
+      <span class="n" data-draw="t-cer" data-source="resumen" data-field="cerrados" data-row="0">—</span>
+      <span class="sub" data-draw="t-cer-sub" data-source="resumen">—</span>
+    </div>
+  </section>
+
+  <section class="sec" id="meta-emision">
+    <h2>Indicador de emisión · meta 90%</h2>
+    <div class="meta" data-draw="meta" data-source="resumen" role="img" aria-label="Porcentaje de avisos emitidos sobre solicitados o en curso"></div>
+  </section>
+
+  <section class="sec" id="distribucion">
+    <div class="dist" data-draw="dist" data-source="resumen" role="img" aria-label="Distribución de avisos por estado"></div>
+    <div class="distl" data-draw="distl" data-source="resumen"></div>
+  </section>
+
+  <section class="sec" id="por-emitir">
+    <h2>Por emitir: del más antiguo a hoy</h2>
+    <p class="muted">Número asignado, formulario F-QA-002.01 aún no redactado. La alerta usa 30 días sin contacto para recordar y 60 días (o fecha comprometida vencida) para escalar a jefatura.</p>
+    <div class="tw">
+      <table data-source="por_emitir" data-row-key="id">
+        <thead><tr><th data-field="id">N° AC</th><th class="num" data-field="dias">Días sin emitir</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="compromiso">Fecha comprometida</th><th data-field="ultimo">Último contacto</th><th data-field="proximo">Próximo paso</th><th data-field="alerta">Alerta</th></tr></thead>
+        <tbody data-draw="tb-pe"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="correos">
+    <h2>Correos de seguimiento listos para enviar</h2>
+    <p class="muted">Un correo por responsable con todos sus avisos por emitir. El botón abre Gmail con destinatario, copia, asunto y texto escritos: revísalo y presiona Enviar. Después anótalo en la Bitácora.</p>
+    <div class="mail" data-draw="mail" data-source="correos"></div>
+  </section>
+
+  <section class="two">
+    <div class="card" id="etapas">
+      <h2>En seguimiento por etapa</h2>
+      <p class="muted">Cantidad y mediana de días desde la apertura.</p>
+      <div class="chart" data-draw="ch-etapa" data-source="por_etapa"></div>
+    </div>
+    <div class="card" id="antiguedad">
+      <h2>Por emitir según antigüedad</h2>
+      <p class="muted">Días desde que se asignó el número.</p>
+      <div class="chart" data-draw="ch-edad" data-source="edad_pe"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="presionar">
+    <h2>Dónde presionar</h2>
+    <p class="muted">Responsables con avisos pendientes, ordenados por cuántos tienen sin emitir.</p>
+    <div class="tw">
+      <table data-source="por_resp" data-row-key="responsable">
+        <thead><tr><th data-field="responsable">Responsable</th><th class="num" data-field="pe">Por emitir</th><th class="num" data-field="dmax">Días del más antiguo</th><th class="num" data-field="e2">V°B°/firma</th><th class="num" data-field="e3">Análisis</th><th class="num" data-field="e4">Implementación</th></tr></thead>
+        <tbody data-draw="tb-resp"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="seguimiento">
+    <h2>En seguimiento: qué hacer con cada uno</h2>
+    <div class="controls">
+      <select class="dash-select" id="f-etapa" aria-label="Etapa">
+        <option value="">Todas las etapas</option>
+        <option value="2">2 Evaluación (V°B° QA)</option>
+        <option value="3">3 Análisis de riesgo</option>
+        <option value="4">4 Implementación</option>
+      </select>
+    </div>
+    <div class="tw">
+      <table data-source="seguimiento" data-row-key="id">
+        <thead><tr><th data-field="id">N° AC</th><th class="num" data-field="dias">Días</th><th data-field="etapa">Etapa</th><th data-field="pendiente">Pendiente</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="hacer">Qué hacer</th></tr></thead>
+        <tbody data-draw="tb-seg"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="two">
+    <div class="sec" id="bitacora">
+      <h2>Últimos movimientos</h2>
+      <p class="muted">Lo más reciente de la Bitácora.</p>
+      <div class="tw">
+        <table data-source="bit" data-row-key="n">
+          <thead><tr><th data-field="fecha">Fecha</th><th data-field="id">N° AC</th><th data-field="tipo">Tipo</th><th data-field="proximo">Próximo paso</th></tr></thead>
+          <tbody data-draw="tb-bit"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sec" id="tareas">
+      <h2>Actividades abiertas</h2>
+      <p class="muted">Hoja Actividades, sin las cumplidas ni las que no aplican.</p>
+      <div class="tw">
+        <table data-source="act" data-row-key="n">
+          <thead><tr><th data-field="id">N° AC</th><th data-field="actividad">Actividad</th><th data-field="responsable">Responsable</th><th data-field="estado">Estado</th></tr></thead>
+          <tbody data-draw="tb-act"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="como">
+    <h2>Cómo se mantiene al día</h2>
+    <div class="how">
+      <div><span class="step">1 · Al asignar N°</span><p>Ingresa el aviso en REG_AC con estado Abierto. Usa la hoja Ticket AC para el correo de asignación.</p></div>
+      <div><span class="step">2 · Mientras no se emite</span><p>Acuerda una fecha de redacción (REG_AC, “Fecha compromiso”) y anota cada contacto en la Bitácora con su próximo paso.</p></div>
+      <div><span class="step">3 · Al aceptarlo la jefatura</span><p>Cambia a En Seguimiento, etapa 4, y deja la tarea de ingresar las CAPAs en Actividades.</p></div>
+      <div><span class="step">4 · Al cerrar</span><p>Estado Cerrado y Fecha_Cierre. Sale solo del seguimiento y pasa al histórico.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="hecho">
+    <h2>Lo que se mejoró en el registro</h2>
+    <ul class="done">
+      <li><b>Copia mejorada separada de la oficial</b>, con todo lo nuevo en azul marino para revisarlo antes de adoptarlo.</li>
+      <li><b>Etapa QA-002, fecha compromiso, último seguimiento, días sin seguimiento, actividades abiertas, días para vencer y “Cambio es por”</b> como columnas propias en REG_AC.</li>
+      <li><b>Se quitaron las columnas REQ/RES-REQ 1 a 7, Ingreso CAPA y ¿Cumple Plazo?</b>: las actividades viven ahora en filas, en la hoja Actividades.</li>
+      <li><b>Bitácora con fecha y tipo de contacto</b>, en vez de un texto largo en una celda.</li>
+      <li><b>Hojas Tablero, Por emitir, En seguimiento y Cerrados</b> que se calculan solas, con alertas de recordatorio y escalamiento.</li>
+      <li><b>Correos de seguimiento automáticos</b> por responsable y <b>Ticket AC</b> automático para el correo de asignación.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const AC_REC = 30, AC_ESC = 60;
+const acFecha = (s) => {
+  const m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(String(s || '').trim());
+  return m ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : null;
+};
+const acDias = (iso) => iso ? Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(iso + 'T00:00:00')) / 864e5) : null;
+const acDMY = (iso) => iso ? iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4) : '';
+const acTabla = (v, map) => {
+  if (!v.length) return {columns: Object.keys(map), rows: []};
+  const h = v[0].map((x) => String(x).trim());
+  const idx = {}; for (const k in map) idx[k] = h.indexOf(map[k]);
+  const rows = [];
+  for (const r of v.slice(1)) {
+    const o = {}; for (const k in map) o[k] = idx[k] >= 0 ? String(r[idx[k]] ?? '').trim() : '';
+    rows.push(o);
+  }
+  return {columns: Object.keys(map), rows};
+};
+
+dash.loader('reg', {
+  description: 'Una fila por aviso de REG_AC (copia mejorada), con las columnas que usa el panel. Fechas a aaaa-mm-dd.',
+  fn: ({answer}) => {
+    const v = (answer && answer.values) || [];
+    if (!v.length) throw new Error('REG_AC no devolvió filas.');
+    const t = acTabla(v, {id: 'ID_Registro', apertura: 'Fecha_Apertura', estado: 'Estado', criticidad: 'Criticidad', descripcion: 'Descripción', area: 'Área Responsable por Resolver', responsable: 'Nombre y Cargo Responsable', pendiente: 'Acción a Implementar', cierre: 'Fecha_Cierre', etapa: 'Etapa QA-002', compromiso: 'Fecha compromiso'});
+    t.rows = t.rows.filter((r) => r.id).map((r) => ({...r, apertura: acFecha(r.apertura), cierre: acFecha(r.cierre), compromiso: acFecha(r.compromiso)}));
+    return t;
+  }
+});
+
+dash.loader('bitacora', {
+  description: 'Hoja Bitácora: un contacto o movimiento por fila.',
+  fn: ({answer}) => {
+    const t = acTabla((answer && answer.values) || [], {id: 'ID_AC', fecha: 'Fecha', tipo: 'Tipo de seguimiento', detalle: 'Detalle', proximo: 'Próximo paso'});
+    t.rows = t.rows.filter((r) => r.id).map((r, i) => ({...r, n: i + 1, fecha: acFecha(r.fecha)}));
+    t.columns = ['n', ...t.columns];
+    return t;
+  }
+});
+
+dash.loader('actividades', {
+  description: 'Hoja Actividades: una actividad por fila.',
+  fn: ({answer}) => {
+    const t = acTabla((answer && answer.values) || [], {id: 'ID_AC', actividad: 'Actividad', responsable: 'Responsable (nombre/cargo)', compromiso: 'Fecha comprometida', estado: 'Estado'});
+    t.rows = t.rows.filter((r) => r.id).map((r, i) => ({...r, n: i + 1}));
+    t.columns = ['n', ...t.columns];
+    return t;
+  }
+});
+
+dash.loader('directorio', {
+  description: 'Hoja Correos: copia (B3) y directorio de correos por responsable (I:J).',
+  fn: ({answer}) => {
+    const v = (answer && answer.values) || [];
+    const cc = v[0] && v[0][1] ? String(v[0][1]).trim() : '';
+    const rows = [];
+    for (const r of v.slice(3)) if (r[8] && r[9]) rows.push({responsable: String(r[8]).trim(), correo: String(r[9]).trim(), cc});
+    return {columns: ['responsable', 'correo', 'cc'], rows};
+  }
+});
+
+dash.calc('ultimo', {
+  title: 'Último contacto por aviso', description: 'Fecha y próximo paso del movimiento más reciente de cada aviso en la Bitácora.',
+  inputs: ['bitacora'],
+  fn: (bit) => {
+    const m = new Map();
+    for (const r of bit) { const p = m.get(r.id); if (!p || (r.fecha || '') >= (p.fecha || '')) m.set(r.id, r); }
+    return [...m.values()].map((r) => ({id: r.id, fecha: r.fecha, proximo: r.proximo}));
+  }
+});
+
+dash.calc('por_emitir', {
+  title: 'Avisos por emitir', description: 'Estado Abierto, del más antiguo al más reciente, con último contacto y alerta.',
+  inputs: ['reg', 'ultimo'],
+  fn: (reg, ult) => {
+    const u = new Map(ult.map((r) => [r.id, r]));
+    const hoy = new Date().toISOString().slice(0, 10);
+    return reg.filter((r) => r.estado === 'Abierto').map((r) => {
+      const x = u.get(r.id) || {};
+      const dias = acDias(r.apertura);
+      const sc = x.fecha ? acDias(x.fecha) : dias;
+      let alerta;
+      if (r.compromiso && r.compromiso < hoy) alerta = 'Compromiso vencido: escalar';
+      else if (dias >= AC_ESC) alerta = r.compromiso ? 'Escalar a jefatura' : 'Escalar: sin fecha de redacción';
+      else if (sc >= AC_REC) alerta = 'Enviar recordatorio';
+      else alerta = r.compromiso ? 'En plazo' : 'Pedir fecha de redacción';
+      return {id: r.id, apertura: r.apertura, dias, responsable: r.responsable, descripcion: r.descripcion, compromiso: r.compromiso, ultimo: x.fecha || null, proximo: x.proximo || '', alerta};
+    }).sort((a, b) => (b.dias ?? 0) - (a.dias ?? 0));
+  }
+});
+
+dash.calc('seguimiento', {
+  title: 'Avisos en seguimiento', description: 'Estado En Seguimiento con etapa QA-002 y la acción sugerida.',
+  inputs: ['reg', 'ultimo', 'actividades'],
+  fn: (reg, ult, act) => {
+    const u = new Map(ult.map((r) => [r.id, r]));
+    const abiertas = (id) => act.filter((a) => a.id === id && a.estado !== 'Cumplida' && a.estado !== 'No aplica').length;
+    return reg.filter((r) => r.estado === 'En Seguimiento').map((r) => {
+      const e = Number(String(r.etapa).charAt(0)) || 4;
+      const x = u.get(r.id) || {};
+      const sc = x.fecha ? acDias(x.fecha) : acDias(r.apertura);
+      const n = abiertas(r.id);
+      let hacer;
+      if (e === 2) hacer = /devuelto/i.test(r.pendiente) ? 'Devuelto con observaciones: pedir correcciones' : 'Firma / V°B° QA pendiente (interno)';
+      else if (e === 3) hacer = 'Pedir avance del análisis de riesgo';
+      else hacer = n ? n + ' actividad(es) abierta(s): revisar avance' : 'Revisar avance en registro de CAPAs';
+      if (sc >= AC_ESC) hacer += ' · sin seguimiento hace ' + sc + ' días';
+      return {id: r.id, apertura: r.apertura, dias: acDias(r.apertura), etapa: e, etapa_nombre: {2: '2 V°B° QA', 3: '3 Análisis', 4: '4 Implementación'}[e] || String(e), pendiente: r.pendiente, responsable: r.responsable, area: r.area, descripcion: r.descripcion, hacer};
+    }).sort((a, b) => a.etapa - b.etapa || (b.dias ?? 0) - (a.dias ?? 0));
+  }
+});
+
+dash.calc('resumen', {
+  title: 'Resumen por estado', description: 'Conteos de los tres estados y detalle de cada uno.',
+  inputs: ['reg', 'por_emitir', 'seguimiento'],
+  fn: (reg, pe, seg) => {
+    const c = (f) => reg.filter(f).length;
+    const anio = String(new Date().getFullYear());
+    return [{
+      por_emitir: pe.length,
+      mas_antiguo: pe.length ? pe[0].dias : 0,
+      pe_90: pe.filter((r) => r.dias >= 90).length,
+      pe_escalar: pe.filter((r) => /scalar/.test(r.alerta)).length,
+      seguimiento: seg.length,
+      e2: seg.filter((r) => r.etapa === 2).length, e3: seg.filter((r) => r.etapa === 3).length, e4: seg.filter((r) => r.etapa === 4).length,
+      cerrados: c((r) => r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP'),
+      cerrados_anio: c((r) => (r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP') && r.cierre && r.cierre.startsWith(anio)),
+      nulos: c((r) => r.estado === 'Nulo' || r.estado === 'Rechazado'),
+      emitidos: seg.length + c((r) => r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP'),
+      total_sol: pe.length + seg.length + c((r) => r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP')
+    }];
+  }
+});
+
+dash.calc('por_etapa', {
+  title: 'En seguimiento por etapa', description: 'Cantidad y mediana de días por etapa QA-002.',
+  inputs: ['seguimiento'],
+  fn: (seg) => [2, 3, 4].map((e) => {
+    const xs = seg.filter((r) => r.etapa === e).map((r) => r.dias).filter((d) => d != null).sort((a, b) => a - b);
+    return {etapa: e, nombre: {2: '2 Evaluación (V°B° QA)', 3: '3 Análisis de riesgo', 4: '4 Implementación'}[e], n: xs.length, mediana_dias: xs.length ? xs[Math.floor(xs.length / 2)] : null};
+  })
+});
+
+dash.calc('edad_pe', {
+  title: 'Por emitir según antigüedad', description: 'Avisos por emitir agrupados por días desde la apertura.',
+  inputs: ['por_emitir'],
+  fn: (pe) => [['Menos de 30 días', 0, 30], ['30 a 90 días', 30, 90], ['90 a 180 días', 90, 180], ['Más de 180 días', 180, 1e9]]
+    .map(([tramo, a, b]) => ({tramo, n: pe.filter((r) => r.dias >= a && r.dias < b).length, alto: a >= 90}))
+});
+
+dash.calc('por_resp', {
+  title: 'Pendientes por responsable', description: 'Por emitir y en seguimiento (por etapa) de cada responsable.',
+  inputs: ['por_emitir', 'seguimiento'],
+  fn: (pe, seg) => {
+    const m = new Map();
+    const g = (k) => { if (!m.has(k)) m.set(k, {responsable: k, pe: 0, dmax: null, e2: 0, e3: 0, e4: 0}); return m.get(k); };
+    for (const r of pe) { const o = g(r.responsable || 'Sin responsable'); o.pe++; o.dmax = Math.max(o.dmax ?? 0, r.dias ?? 0); }
+    for (const r of seg) { const o = g(r.responsable || 'Sin responsable'); o['e' + r.etapa]++; }
+    return [...m.values()].sort((a, b) => b.pe - a.pe || (b.dmax ?? 0) - (a.dmax ?? 0) || (b.e2 + b.e3 + b.e4) - (a.e2 + a.e3 + a.e4));
+  }
+});
+
+dash.calc('correos', {
+  title: 'Correos por responsable', description: 'Un correo de seguimiento por responsable con sus avisos por emitir.',
+  inputs: ['por_emitir', 'directorio', 'bitacora'],
+  fn: (pe, dir, bit) => {
+    const d = new Map(dir.map((r) => [r.responsable, r]));
+    const cc = dir.length ? dir[0].cc : '';
+    const m = new Map();
+    for (const r of pe) { const k = r.responsable || 'Sin responsable'; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    return [...m.entries()].map(([resp, xs]) => {
+      xs.sort((a, b) => (b.dias ?? 0) - (a.dias ?? 0));
+      const nombre = resp.split('/')[0].trim().split(' ')[0];
+      const lista = xs.map((r) => { const t = (r.descripcion || '').replace(/\s+/g, ' ').trim(); return '- ' + r.id + ', abierto el ' + acDMY(r.apertura) + ' (' + r.dias + ' días): ' + (t.length > 120 ? t.slice(0, 117) + '...' : t); }).join('\n');
+      const cuerpo = 'Estimado(a) ' + nombre + ':\n\nJunto con saludar, te escribo para hacer seguimiento a los avisos de cambio a tu cargo que aún no han sido emitidos (formulario F-QA-002.01 pendiente de redacción):\n\n' + lista + '\n\nTe pido por favor indicarme una fecha comprometida para enviar el formulario redactado. Si alguno ya no aplica, avísame para gestionar su anulación.\n\nQuedo atenta a tu respuesta.\n\nSaludos cordiales,\nJuana Sanhueza\nAnalista de Calidad - DOC';
+      const correo = d.has(resp) ? d.get(resp).correo : '';
+      const asunto = 'Seguimiento avisos de cambio pendientes de emisión (' + xs.length + ')';
+      const url = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(correo) + '&cc=' + encodeURIComponent(cc) + '&su=' + encodeURIComponent(asunto) + '&body=' + encodeURIComponent(cuerpo);
+      const ids = new Set(xs.map((r) => r.id));
+      const pg = bit.filter((b) => ids.has(b.id) && /programad/i.test(b.tipo || '')).sort((a, b) => b.n - a.n)[0];
+      let prog = null;
+      if (pg) {
+        const mt = /(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?:\D+(\d{1,2}):(\d{2}))?/.exec(pg.detalle || '');
+        if (mt) prog = {iso: new Date(+mt[3], +mt[2] - 1, +mt[1], +(mt[4] || 8), +(mt[5] || 0)).toISOString(), hora: mt[4] ? `${mt[4].padStart(2, '0')}:${mt[5]}` : ''};
+      }
+      return {responsable: resp, correo, avisos: xs.map((r) => r.id).join(', '), n: xs.length, dmax: xs[0].dias, url, prog};
+    }).sort((a, b) => b.dmax - a.dmax);
+  }
+});
+
+dash.calc('bit', {
+  title: 'Últimos movimientos', description: 'Las 10 entradas más recientes de la Bitácora.',
+  inputs: ['bitacora'],
+  fn: (b) => [...b].sort((x, y) => (y.fecha || '').localeCompare(x.fecha || '') || y.n - x.n).slice(0, 10)
+});
+
+dash.calc('act', {
+  title: 'Actividades abiertas', description: 'Actividades que no están Cumplida ni No aplica.',
+  inputs: ['actividades'],
+  fn: (a) => a.filter((r) => r.estado !== 'Cumplida' && r.estado !== 'No aplica')
+});
+
+window.acF = window.acF || {etapa: ''};
+const fmt = (n) => (n == null ? '—' : Number(n).toLocaleString('es-CL'));
+const acCell = (tr, txt, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt ?? ''; tr.appendChild(td); return td; };
+const acRes = () => { const d = dash.data('resumen'); return d.status === 'ok' && d.data && d.data[0] ? d.data[0] : null; };
+
+(function () {
+  const num = (name, field) => dash.draw(name, (el) => { const r = acRes(); el.textContent = r ? fmt(r[field]) : '—'; });
+  num('k-pe', 'por_emitir'); num('k-old', 'mas_antiguo'); num('k-seg', 'seguimiento'); num('k-cer', 'cerrados');
+  num('t-pe', 'por_emitir'); num('t-seg', 'seguimiento'); num('t-cer', 'cerrados');
+  const sub = (name, f) => dash.draw(name, (el) => { const r = acRes(); el.innerHTML = r ? f(r) : '—'; });
+  sub('t-pe-sub', (r) => `El más antiguo lleva <b>${fmt(r.mas_antiguo)}</b> días · <b>${r.pe_90}</b> con más de 90 días · <b>${r.pe_escalar}</b> para escalar`);
+  sub('t-seg-sub', (r) => `<b>${r.e2}</b> en V°B°/firma QA · <b>${r.e3}</b> en análisis de riesgo · <b>${r.e4}</b> en implementación`);
+  sub('t-cer-sub', (r) => `<b>${r.cerrados_anio}</b> con cierre este año · <b>${r.nulos}</b> nulos o rechazados aparte`);
+})();
+
+function acBars(el, rows, labelKey, valKey, extra, colorFn) {
+  const W = el.clientWidth || 320, rowH = 34, top = 4, H = top + rows.length * rowH + 4;
+  const svg = d3.select(el).selectAll('svg').data([0]).join('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img');
+  const lab = svg.selectAll('text.tmp').data(rows).join('text').attr('class', 'tmp').text((d) => d[labelKey]);
+  let lw = 0; lab.each(function () { lw = Math.max(lw, this.getComputedTextLength()); }); lab.remove();
+  lw = Math.min(lw + 10, W * 0.45);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, (d) => d[valKey]) || 1]).range([0, Math.max(20, W - lw - 120)]);
+  const g = svg.selectAll('g.r').data(rows, (d) => d[labelKey]).join('g').attr('class', 'r').attr('transform', (d, i) => `translate(0,${top + i * rowH})`);
+  g.selectAll('text.lb').data((d) => [d]).join('text').attr('class', 'lb').attr('x', 0).attr('y', 20).text((d) => d[labelKey]);
+  g.selectAll('rect').data((d) => [d]).join('rect').attr('x', lw).attr('y', 6).attr('height', 20).attr('rx', 3).attr('width', (d) => x(d[valKey])).style('fill', (d) => colorFn(d));
+  g.selectAll('text.v').data((d) => [d]).join('text').attr('class', 'v').attr('y', 20).attr('x', (d) => lw + x(d[valKey]) + 6).text((d) => extra(d));
+  return svg;
+}
+
+dash.draw('ch-etapa', (el) => {
+  const d = dash.data('por_etapa');
+  if (d.status !== 'ok' || !d.data) { el.replaceChildren(); el.textContent = d.status === 'error' ? 'No se pudo cargar' : ''; return; }
+  el.textContent = '';
+  acBars(el, d.data, 'nombre', 'n', (r) => `${r.n} · med. ${fmt(r.mediana_dias)} d`, (r) => ({2: 'var(--amber)', 3: 'var(--blue)', 4: 'var(--green)'}[r.etapa]))
+    .attr('aria-label', 'En seguimiento por etapa: ' + d.data.map((r) => `${r.nombre} ${r.n}`).join(', '));
+});
+
+dash.draw('ch-edad', (el) => {
+  const d = dash.data('edad_pe');
+  if (d.status !== 'ok' || !d.data) { el.replaceChildren(); el.textContent = d.status === 'error' ? 'No se pudo cargar' : ''; return; }
+  el.textContent = '';
+  acBars(el, d.data, 'tramo', 'n', (r) => String(r.n), (r) => ['var(--green)', 'var(--amber)', 'color-mix(in srgb, var(--red) 75%, var(--amber))', 'var(--red)'][d.data.indexOf(r)])
+    .attr('aria-label', 'Por emitir según antigüedad: ' + d.data.map((r) => `${r.tramo} ${r.n}`).join(', '));
+});
+
+dash.draw('meta', (el) => {
+  const r = acRes(); el.replaceChildren(); if (!r) return;
+  const t = r.total_sol || 1, p = r.emitidos / t, ok = p >= 0.9;
+  const col = ok ? 'var(--green)' : p >= 0.8 ? 'var(--amber)' : 'var(--red)';
+  const faltan = Math.max(0, Math.ceil(0.9 * t - r.emitidos));
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const pc = mk('span', 'pct', (100 * p).toFixed(1).replace('.', ',') + '%'); pc.style.color = col;
+  el.append(pc, mk('span', 'k', `${r.emitidos} de ${r.total_sol} avisos emitidos (en seguimiento + cerrados)`),
+    mk('span', 'sub', ok ? 'Meta cumplida.' : `Faltan ${faltan} emisiones para llegar al 90%. Se cuentan los solicitados, en curso y cerrados; no los nulos ni rechazados.`));
+  const g = mk('div', 'gauge'), f = mk('i'); f.style.width = (100 * p) + '%'; f.style.background = col;
+  const m = mk('b'); m.style.left = '90%'; const lab = mk('em', null, 'Meta 90%'); lab.style.left = '90%';
+  g.append(f, m, lab); el.append(g, mk('span', null, '\u00a0'));
+  el.setAttribute('aria-label', `Emitidos ${(100 * p).toFixed(1)}% de ${r.total_sol}; meta 90%`);
+});
+
+dash.draw('dist', (el) => {
+  const r = acRes(); el.replaceChildren(); if (!r) return;
+  const t = r.por_emitir + r.seguimiento + r.cerrados || 1;
+  for (const [v, c] of [[r.por_emitir, 'var(--red)'], [r.seguimiento, 'var(--amber)'], [r.cerrados, 'var(--green)']]) {
+    const sp = document.createElement('span'); sp.style.width = (100 * v / t) + '%'; sp.style.background = c; el.appendChild(sp);
+  }
+});
+dash.draw('distl', (el) => {
+  const r = acRes(); el.replaceChildren(); if (!r) return;
+  const t = r.por_emitir + r.seguimiento + r.cerrados || 1;
+  for (const [l, v, c] of [['Por emitir', r.por_emitir, 'var(--red)'], ['En seguimiento', r.seguimiento, 'var(--amber)'], ['Cerrados', r.cerrados, 'var(--green)']]) {
+    const sp = document.createElement('span'); sp.style.setProperty('--c', c); sp.textContent = `${l} ${Math.round(100 * v / t)}%`; el.appendChild(sp);
+  }
+});
+
+dash.draw('tb-pe', (tb) => {
+  const d = dash.data('por_emitir'); tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    acCell(tr, r.id, 'id');
+    acCell(tr, fmt(r.dias), 'num ' + (r.dias >= 90 ? 'd-bad' : r.dias >= 30 ? 'd-warn' : ''));
+    acCell(tr, r.responsable || '—');
+    acCell(tr, r.descripcion, 'desc');
+    acCell(tr, r.compromiso ? acDMY(r.compromiso) : 'Sin fecha', 'nw');
+    acCell(tr, r.ultimo ? acDMY(r.ultimo) : '—', 'nw');
+    acCell(tr, r.proximo || '—', 'desc');
+    const ta = acCell(tr, ''); const p = document.createElement('span');
+    p.className = 'pill ' + (/scalar|vencido/.test(r.alerta) ? 'bad' : /plazo/.test(r.alerta) ? 'ok' : 'warn'); p.textContent = r.alerta; ta.appendChild(p);
+    tb.appendChild(tr);
+  }
+});
+
+dash.draw('mail', (el) => {
+  const d = dash.data('correos'); el.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data) {
+    const c = document.createElement('div'); c.className = 'mcard' + (r.dmax >= 180 ? ' hot' : r.dmax >= 60 ? ' mid' : '');
+    const w = document.createElement('span'); w.className = 'who'; w.textContent = r.responsable.split('/')[0].trim(); c.appendChild(w);
+    const ids = document.createElement('span'); ids.className = 'ids'; ids.textContent = `${r.n} aviso(s) · más antiguo ${fmt(r.dmax)} días · ${r.avisos}`; c.appendChild(ids);
+    if (r.prog) {
+      const t = new Date(r.prog.iso), fut = t > new Date();
+      const dd = t.toLocaleDateString('es-CL', {weekday: 'short', day: '2-digit', month: '2-digit'});
+      const b = document.createElement('span'); b.className = 'prog' + (fut ? '' : ' done');
+      b.textContent = fut ? `🕗 Correo programado · ${dd} ${r.prog.hora} · no reenviar` : `✓ Enviado (programado ${dd} ${r.prog.hora}) · esperar respuesta`;
+      c.appendChild(b); c.classList.add('sched');
+    }
+    if (r.correo) {
+      const a = document.createElement('a'); a.className = 'btn'; a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '✉ Abrir correo'; c.appendChild(a);
+    } else {
+      const s = document.createElement('span'); s.className = 'nomail'; s.textContent = 'Falta el correo en el directorio (hoja Correos, columnas I:J)'; c.appendChild(s);
+    }
+    el.appendChild(c);
+  }
+});
+
+dash.draw('tb-resp', (tb) => {
+  const d = dash.data('por_resp'); tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    acCell(tr, r.responsable);
+    acCell(tr, r.pe || '·', 'num' + (r.pe ? ' d-bad' : ''));
+    acCell(tr, r.dmax != null ? fmt(r.dmax) : '·', 'num' + (r.dmax >= 90 ? ' d-bad' : ''));
+    acCell(tr, r.e2 || '·', 'num'); acCell(tr, r.e3 || '·', 'num'); acCell(tr, r.e4 || '·', 'num');
+    tb.appendChild(tr);
+  }
+});
+
+document.querySelectorAll('#f-etapa').forEach((s) => s.addEventListener('change', () => { window.acF.etapa = s.value; dash.draw('tb-seg'); }));
+
+dash.draw('tb-seg', (tb) => {
+  const d = dash.data('seguimiento'); tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data.filter((x) => !window.acF.etapa || String(x.etapa) === window.acF.etapa)) {
+    const tr = document.createElement('tr');
+    acCell(tr, r.id, 'id');
+    acCell(tr, fmt(r.dias), 'num' + (r.dias > 365 ? ' d-bad' : ''));
+    const te = acCell(tr, ''); const p = document.createElement('span'); p.className = 'pill' + (r.etapa === 2 ? ' warn' : ''); p.textContent = r.etapa_nombre; te.appendChild(p);
+    acCell(tr, r.pendiente, 'desc');
+    acCell(tr, r.responsable || '—');
+    acCell(tr, r.descripcion, 'desc');
+    acCell(tr, r.hacer, 'desc' + (/sin seguimiento|Devuelto/.test(r.hacer) ? ' d-warn' : ''));
+    tb.appendChild(tr);
+  }
+});
+
+dash.draw('tb-bit', (tb) => {
+  const d = dash.data('bit'); tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data) { const tr = document.createElement('tr'); acCell(tr, acDMY(r.fecha), 'nw'); acCell(tr, r.id, 'id'); acCell(tr, r.tipo); acCell(tr, r.proximo, 'desc'); tb.appendChild(tr); }
+});
+
+dash.draw('tb-act', (tb) => {
+  const d = dash.data('act'); tb.replaceChildren();
+  if (d.status !== 'ok' || !d.data) return;
+  for (const r of d.data) { const tr = document.createElement('tr'); acCell(tr, r.id, 'id'); acCell(tr, r.actividad, 'desc'); acCell(tr, r.responsable); acCell(tr, r.estado, 'nw'); tb.appendChild(tr); }
+});
+</script>
+
+<script>
+window.acActualizar = function () {
+  const b = document.getElementById('btn-act'), s = document.getElementById('sello');
+  b.disabled = true; s.textContent = 'Leyendo la planilla…'; s.className = '';
+  google.script.run
+    .withSuccessHandler((raw) => {
+      try { dash._cargar(raw); s.textContent = 'Actualizado ' + new Date(raw.leido).toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}); }
+      catch (e) { s.textContent = 'Error al procesar: ' + e.message; s.className = 'err'; }
+      b.disabled = false;
+    })
+    .withFailureHandler((e) => { dash._error(e.message); s.textContent = 'No se pudo leer la planilla: ' + e.message; s.className = 'err'; b.disabled = false; })
+    .getData();
+};
+document.getElementById('btn-act').addEventListener('click', () => window.acActualizar());
+window.acActualizar();
+setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 1000);
+</script>
+</div>
+</body>
+</html>
