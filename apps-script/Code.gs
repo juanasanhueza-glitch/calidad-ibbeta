@@ -21,6 +21,7 @@ function leer_(ss, hoja, fila, ncol) {
   if (!sh) throw new Error('No existe la hoja "' + hoja + '"');
   var ultima = sh.getLastRow();
   if (ultima < fila) return [];
+  if (!ncol) ncol = sh.getLastColumn();
   var v = sh.getRange(fila, 1, ultima - fila + 1, ncol).getDisplayValues();
   while (v.length && v[v.length - 1].every(function (c) { return c === ''; })) v.pop();
   return v;
@@ -32,10 +33,52 @@ function getData() {
   var admin = ADMINS.indexOf(usuario) >= 0;
   return {
     admin: admin,
-    reg: leer_(ss, 'REG_AC', 1, 38),          // A:AL
+    reg: leer_(ss, 'REG_AC', 1, 0),           // todas las columnas (incluye Tipo de cambio)
     bitacora: leer_(ss, 'Bitácora', 1, 6),    // A:F
     actividades: leer_(ss, 'Actividades', 1, 10), // A:J
     directorio: admin ? leer_(ss, 'Correos', 3, 10) : [],  // A3:J, solo administración
+    historial: ss.getSheetByName('Historial') ? leer_(ss, 'Historial', 1, 8) : [],
     leido: new Date().toISOString()
   };
+}
+
+/* ===== Historial mensual =====
+ * guardarFotoMensual(): guarda en la hoja "Historial" el estado de cada aviso (una fila por aviso).
+ * instalarHistorial(): ejecútala UNA vez desde el editor. Crea la hoja, toma la primera foto
+ * y programa una foto automática el día 1 de cada mes a las 07:00.
+ */
+var COLS_HIST = ['Fecha foto', 'Mes', 'ID_AC', 'Estado', 'Etapa QA-002', 'Área', 'Tipo de cambio', 'Días desde apertura'];
+
+function guardarFotoMensual() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sh = ss.getSheetByName('Historial');
+  if (!sh) {
+    sh = ss.insertSheet('Historial');
+    sh.getRange(1, 1, 1, COLS_HIST.length).setValues([COLS_HIST]).setFontWeight('bold').setFontColor('#FFFFFF').setBackground('#1F3864');
+    sh.setFrozenRows(1);
+  }
+  var v = leer_(ss, 'REG_AC', 1, 0);
+  var h = v[0].map(function (x) { return String(x).trim(); });
+  var c = function (n) { return h.indexOf(n); };
+  var iId = c('ID_Registro'), iEst = c('Estado'), iEt = c('Etapa QA-002'), iAr = c('Área Responsable por Resolver'), iTipo = c('Tipo de cambio'), iAp = c('Fecha_Apertura');
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  var tz = Session.getScriptTimeZone();
+  var fecha = Utilities.formatDate(hoy, tz, 'dd/MM/yyyy');
+  // La foto del día 1 representa el cierre del mes anterior.
+  var ref = new Date(hoy.getTime() - (hoy.getDate() === 1 ? 86400000 : 0));
+  var mes = Utilities.formatDate(ref, tz, 'yyyy-MM');
+  var filas = [];
+  for (var i = 1; i < v.length; i++) {
+    var r = v[i]; if (!r[iId]) continue;
+    var m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(String(r[iAp] || ''));
+    var dias = m ? Math.floor((hoy - new Date(+m[3], +m[2] - 1, +m[1])) / 864e5) : '';
+    filas.push([fecha, mes, r[iId], r[iEst], iEt >= 0 ? r[iEt] : '', iAr >= 0 ? r[iAr] : '', iTipo >= 0 ? r[iTipo] : '', dias]);
+  }
+  if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, COLS_HIST.length).setValues(filas);
+}
+
+function instalarHistorial() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'guardarFotoMensual') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('guardarFotoMensual').timeBased().onMonthDay(1).atHour(7).create();
+  guardarFotoMensual();
 }

@@ -117,6 +117,7 @@ window.dash = (function () {
   .ac .pill.bad { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
   .ac .pill.warn { background: color-mix(in srgb, var(--amber) 20%, transparent); color: color-mix(in srgb, var(--amber) 70%, var(--color-fg)); }
   .ac .pill.ok { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+  .ac .ok-t { color: var(--green); font-weight: 700; }
   .ac .d-bad { color: var(--red); font-weight: 700; }
   .ac .d-warn { color: color-mix(in srgb, var(--amber) 75%, var(--color-fg)); font-weight: 600; }
   .ac .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
@@ -191,6 +192,75 @@ window.dash = (function () {
       <div class="chart" data-draw="ch-edad" data-source="edad_pe"></div>
     </div>
   </section>
+
+<style>
+  .ac .kgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+  .ac .kbox { border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-md) var(--cds-pad-lg); background: var(--color-panel); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ac .kbox .l { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-weight: 600; }
+  .ac .kbox .n { font-size: 28px; font-weight: 700; color: var(--navy); line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .ac .kbox .d { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ac .q { font-size: var(--cds-font-size-caption); font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+  .ac .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ac .chip { font: inherit; font-size: var(--cds-font-size-caption); font-weight: 600; border: 1px solid var(--color-border-line); background: var(--color-panel); color: var(--color-fg); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .ac .chip b { color: var(--navy); margin-left: 4px; }
+  .ac .chip.on { background: var(--navy2); border-color: var(--navy2); color: #fff; }
+  .ac .chip.on b { color: #fff; }
+  .ac .chart svg .lin { fill: none; stroke: var(--navy); stroke-width: 2.5; }
+  .ac .chart svg .dot { fill: var(--navy); }
+  .ac .leg { display: flex; flex-wrap: wrap; gap: 14px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ac .leg span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+  .ac .aviso { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); padding: 10px 12px; border-radius: var(--cds-radius); background: color-mix(in srgb, var(--amber) 12%, transparent); }
+  .ac .tip { position: fixed; pointer-events: none; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 8px; padding: 6px 9px; font-size: 12px; box-shadow: 0 6px 18px -8px rgba(0,0,0,.35); z-index: 10; }
+</style>
+<section class="sec" id="avance">
+  <h2>Avance mes a mes</h2>
+  <p class="muted">Ingresos y cierres de los últimos 12 meses, y cuántos avisos quedaban abiertos al cierre de cada mes (reconstruido con Fecha_Apertura y Fecha_Cierre; sin nulos ni rechazados).</p>
+  <div class="card">
+    <div class="leg"><span style="--c: var(--blue)">Ingresados</span><span style="--c: var(--green)">Cerrados</span><span style="--c: var(--navy)">Abiertos a fin de mes</span></div>
+    <div class="chart" data-draw="ch-mes" data-source="mensual"></div>
+  </div>
+</section>
+
+<section class="sec" id="emision-areas">
+  <p class="q">¿Se logró que las áreas emitieran sus avisos?</p>
+  <h2>Emisión por área desde la última foto mensual</h2>
+  <p class="muted" data-draw="em-nota"></p>
+  <div class="tw">
+    <table data-source="emision_area" data-row-key="area">
+      <thead><tr><th data-field="area">Área</th><th class="num" data-field="base">Por emitir en la foto</th><th class="num" data-field="emitidos">Emitidos desde entonces</th><th class="num" data-field="logro">Logro</th><th class="num" data-field="nuevos">Nuevos por emitir</th><th class="num" data-field="hoy">Por emitir hoy</th></tr></thead>
+      <tbody data-draw="tb-em"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="two">
+  <div class="card" id="seg-act">
+    <p class="q">¿Se está haciendo seguimiento?</p>
+    <h2>Seguimiento de avisos y actividades</h2>
+    <div class="kgrid" data-draw="k-seguim" data-source="seguim"></div>
+  </div>
+  <div class="card" id="acciones">
+    <p class="q">¿Qué está más frecuentemente en espera?</p>
+    <h2>Acciones pendientes más frecuentes</h2>
+    <p class="muted">Avisos abiertos agrupados por "Acción a Implementar".</p>
+    <div class="chart" data-draw="ch-acc" data-source="acciones"></div>
+  </div>
+</section>
+
+<section class="sec" id="por-tipo">
+  <p class="q">¿Cuáles son los avisos por tipo de cambio?</p>
+  <h2>Avisos por tipo de cambio</h2>
+  <p class="muted">Según la columna "Tipo de cambio" de REG_AC. Elige un tipo para ver sus avisos. El número es el total de avisos (sin nulos ni rechazados).</p>
+  <div class="chips" data-draw="chips-tipo" data-source="por_tipo"></div>
+  <div class="controls"><label class="muted"><input type="checkbox" id="f-tipo-ab" checked> Solo abiertos (por emitir y en seguimiento)</label></div>
+  <div class="tw">
+    <table data-source="avisos_tipo" data-row-key="id">
+      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th class="num" data-field="dias">Días</th><th data-field="area">Área</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="pendiente">Pendiente</th></tr></thead>
+      <tbody data-draw="tb-tipo"></tbody>
+    </table>
+  </div>
+</section>
+
 
   <section class="sec" id="por-emitir">
     <h2>Por emitir: del más antiguo a hoy</h2>
@@ -309,7 +379,7 @@ dash.loader('reg', {
   fn: ({answer}) => {
     const v = (answer && answer.values) || [];
     if (!v.length) throw new Error('REG_AC no devolvió filas.');
-    const t = acTabla(v, {id: 'ID_Registro', apertura: 'Fecha_Apertura', estado: 'Estado', criticidad: 'Criticidad', descripcion: 'Descripción', area: 'Área Responsable por Resolver', responsable: 'Nombre y Cargo Responsable', pendiente: 'Acción a Implementar', cierre: 'Fecha_Cierre', etapa: 'Etapa QA-002', compromiso: 'Fecha compromiso'});
+    const t = acTabla(v, {id: 'ID_Registro', apertura: 'Fecha_Apertura', estado: 'Estado', criticidad: 'Criticidad', descripcion: 'Descripción', area: 'Área Responsable por Resolver', responsable: 'Nombre y Cargo Responsable', pendiente: 'Acción a Implementar', cierre: 'Fecha_Cierre', etapa: 'Etapa QA-002', compromiso: 'Fecha compromiso', tipo: 'Tipo de cambio'});
     t.rows = t.rows.filter((r) => r.id).map((r) => ({...r, apertura: acFecha(r.apertura), cierre: acFecha(r.cierre), compromiso: acFecha(r.compromiso)}));
     return t;
   }
@@ -665,6 +735,203 @@ document.getElementById('btn-act').addEventListener('click', () => window.acActu
 window.acActualizar();
 setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 1000);
 </script>
+<script>
+(function () {
+  const ESTC = (e) => e === 'Cerrado' || e === 'RESUELTO/AB_RAP';
+  const NULO = (e) => e === 'Nulo' || e === 'Rechazado';
+  const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const tipoDe = (r) => (r.tipo || '').trim() || 'Sin clasificar';
+
+  dash.loader('historial', {
+    description: 'Hoja Historial: foto mensual del estado de cada aviso.',
+    fn: ({answer}) => {
+      const t = acTabla((answer && answer.values) || [], {foto: 'Fecha foto', mes: 'Mes', id: 'ID_AC', estado: 'Estado', etapa: 'Etapa QA-002', area: 'Área', tipo: 'Tipo de cambio'});
+      t.rows = t.rows.filter((r) => r.id).map((r) => ({...r, foto: acFecha(r.foto)}));
+      return t;
+    }
+  });
+
+  dash.calc('mensual', {
+    title: 'Avance mensual', inputs: ['reg'],
+    fn: (reg) => {
+      const v = reg.filter((r) => !NULO(r.estado));
+      const hoy = new Date(); const out = [];
+      for (let k = 11; k >= 0; k--) {
+        const d = new Date(hoy.getFullYear(), hoy.getMonth() - k, 1);
+        const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        const fin = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().slice(0, 10);
+        out.push({mes: ym, etiqueta: MES[d.getMonth()] + ' ' + String(d.getFullYear()).slice(2),
+          ingresados: v.filter((r) => (r.apertura || '').startsWith(ym)).length,
+          cerrados: v.filter((r) => ESTC(r.estado) && (r.cierre || '').startsWith(ym)).length,
+          abiertos: v.filter((r) => r.apertura && r.apertura <= fin && !(ESTC(r.estado) && r.cierre && r.cierre <= fin)).length});
+      }
+      return out;
+    }
+  });
+
+  dash.calc('emision_area', {
+    title: 'Emisión por área', inputs: ['reg', 'historial'],
+    fn: (reg, hist) => {
+      const hoyIso = new Date().toISOString().slice(0, 10);
+      const fotos = [...new Set(hist.map((r) => r.foto).filter((f) => f && f < hoyIso))].sort();
+      const base = fotos[fotos.length - 1];
+      if (!base) return [];
+      const b = new Map(hist.filter((r) => r.foto === base).map((r) => [r.id, r]));
+      const A = new Map();
+      const g = (k) => { if (!A.has(k)) A.set(k, {area: k, base: 0, emitidos: 0, nuevos: 0, hoy: 0, foto: base}); return A.get(k); };
+      const ar = (x) => (x || '').trim() || 'Sin área';
+      for (const [id, r] of b) if (r.estado === 'Abierto') g(ar(r.area)).base++;
+      for (const r of reg) {
+        const p = b.get(r.id);
+        if (p && p.estado === 'Abierto' && (r.estado === 'En Seguimiento' || ESTC(r.estado))) g(ar(p.area)).emitidos++;
+        if (r.estado === 'Abierto') { g(ar(r.area)).hoy++; if (!p || p.estado !== 'Abierto') g(ar(r.area)).nuevos++; }
+      }
+      return [...A.values()].map((o) => ({...o, logro: o.base ? Math.round(100 * o.emitidos / o.base) : null}))
+        .sort((x, y) => y.base - x.base || y.hoy - x.hoy);
+    }
+  });
+
+  dash.calc('seguim', {
+    title: 'Seguimiento', inputs: ['reg', 'ultimo', 'actividades'],
+    fn: (reg, ult, act) => {
+      const u = new Map(ult.map((r) => [r.id, r.fecha]));
+      const ab = reg.filter((r) => r.estado === 'Abierto' || r.estado === 'En Seguimiento');
+      const dsc = ab.map((r) => acDias(u.get(r.id) || r.apertura));
+      const hoy = new Date().toISOString().slice(0, 10);
+      const aa = act.filter((a) => a.estado !== 'Cumplida' && a.estado !== 'No aplica');
+      const venc = aa.filter((a) => { const f = acFecha(a.compromiso); return f && f < hoy; }).length;
+      return [{abiertos: ab.length, contacto30: dsc.filter((d) => d != null && d <= 30).length, sin60: dsc.filter((d) => d == null || d > 60).length,
+        con_bitacora: ab.filter((r) => u.has(r.id)).length, act_abiertas: aa.length, act_vencidas: venc, act_total: act.length}];
+    }
+  });
+
+  const GRUPOS = [
+    [/emitir ac/i, '1 · Emitir formulario (área)'],
+    [/devuelto/i, '2 · Corregir formulario devuelto'],
+    [/v.?b|revisi[oó]n/i, '2 · Revisión V°B° QA'],
+    [/firma|acepta|objeta/i, '2 · Firma / aceptación jefatura'],
+    [/an[aá]lisis de riesgo/i, '3 · Análisis de riesgo'],
+    [/ingresar capa|definici[oó]n de actividades/i, '4 · Definir / ingresar CAPAs'],
+    [/implementaci[oó]n de capa/i, '4 · Implementar CAPAs'],
+    [/validaci[oó]n|protocolo|plan de acci[oó]n/i, '4 · Reporte / protocolo de validación'],
+    [/procedimiento|sop|planilla|document/i, '4 · Procedimiento / documentación'],
+    [/evidencia/i, '4 · Evidencia objetiva de cierre']
+  ];
+  dash.calc('acciones', {
+    title: 'Acciones pendientes', inputs: ['reg'],
+    fn: (reg) => {
+      const m = new Map();
+      for (const r of reg.filter((x) => x.estado === 'Abierto' || x.estado === 'En Seguimiento')) {
+        const t = String(r.pendiente || '').trim();
+        const k = t ? ((GRUPOS.find(([re]) => re.test(t)) || [null, 'Otra acción'])[1]) : 'Sin acción registrada';
+        m.set(k, (m.get(k) || 0) + 1);
+      }
+      return [...m.entries()].map(([accion, n]) => ({accion, n})).sort((a, b) => b.n - a.n);
+    }
+  });
+
+  dash.calc('por_tipo', {
+    title: 'Por tipo de cambio', inputs: ['reg'],
+    fn: (reg) => {
+      const m = new Map();
+      for (const r of reg.filter((x) => !NULO(x.estado))) {
+        const k = tipoDe(r); if (!m.has(k)) m.set(k, {tipo: k, total: 0, pe: 0, sg: 0, cer: 0, dmax: null});
+        const o = m.get(k); o.total++;
+        if (r.estado === 'Abierto') o.pe++; else if (r.estado === 'En Seguimiento') o.sg++; else if (ESTC(r.estado)) o.cer++;
+        if (r.estado === 'Abierto' || r.estado === 'En Seguimiento') o.dmax = Math.max(o.dmax ?? 0, acDias(r.apertura) ?? 0);
+      }
+      return [...m.values()].sort((a, b) => (b.pe + b.sg) - (a.pe + a.sg) || b.total - a.total);
+    }
+  });
+
+  window.acTipo = window.acTipo || {tipo: '', abiertos: true};
+  dash.calc('avisos_tipo', {
+    title: 'Avisos del tipo elegido', inputs: ['reg'],
+    fn: (reg) => reg.filter((r) => !NULO(r.estado)).map((r) => ({id: r.id, tipo: tipoDe(r), estado: r.estado, dias: (r.estado === 'Abierto' || r.estado === 'En Seguimiento') ? acDias(r.apertura) : null, area: r.area, responsable: r.responsable, descripcion: r.descripcion, pendiente: r.pendiente}))
+      .sort((a, b) => (b.dias ?? -1) - (a.dias ?? -1))
+  });
+
+  // ---- Dibujos ----
+  let tip;
+  const showTip = (ev, html) => { if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; document.querySelector('.ac').appendChild(tip); } tip.textContent = html; tip.style.display = 'block'; tip.style.left = Math.min(ev.clientX + 12, window.innerWidth - 200) + 'px'; tip.style.top = (ev.clientY + 12) + 'px'; };
+  const hideTip = () => { if (tip) tip.style.display = 'none'; };
+
+  dash.draw('ch-mes', (el) => {
+    const d = dash.data('mensual'); if (d.status !== 'ok' || !d.data) return;
+    const rows = d.data; el.textContent = '';
+    const W = el.clientWidth || 600, H = 230, m = {t: 14, r: 10, b: 28, l: 30};
+    const svg = d3.select(el).append('svg').attr('width', '100%').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Ingresados, cerrados y abiertos por mes: ' + rows.map((r) => `${r.etiqueta} ${r.ingresados}/${r.cerrados}/${r.abiertos}`).join(', '));
+    const x = d3.scaleBand().domain(rows.map((r) => r.mes)).range([m.l, W - m.r]).padding(0.25);
+    const x2 = d3.scaleBand().domain(['i', 'c']).range([0, x.bandwidth()]).padding(0.08);
+    const yb = d3.scaleLinear().domain([0, Math.max(4, d3.max(rows, (r) => Math.max(r.ingresados, r.cerrados)))]).nice().range([H - m.b, m.t]);
+    const yl = d3.scaleLinear().domain([0, d3.max(rows, (r) => r.abiertos) * 1.1 || 1]).range([H - m.b, m.t]);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickFormat((k) => rows.find((r) => r.mes === k).etiqueta).tickSizeOuter(0)).call((g) => g.select('.domain').attr('stroke', 'var(--color-border-line)')).call((g) => g.selectAll('line').remove());
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yb).ticks(4)).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('x2', W - m.l - m.r).attr('stroke', 'var(--color-border-line)').attr('stroke-opacity', .6));
+    const gm = svg.append('g').selectAll('g').data(rows).join('g').attr('transform', (r) => `translate(${x(r.mes)},0)`);
+    gm.append('rect').attr('x', x2('i')).attr('width', x2.bandwidth()).attr('y', (r) => yb(r.ingresados)).attr('height', (r) => yb(0) - yb(r.ingresados)).attr('rx', 2).style('fill', 'var(--blue)');
+    gm.append('rect').attr('x', x2('c')).attr('width', x2.bandwidth()).attr('y', (r) => yb(r.cerrados)).attr('height', (r) => yb(0) - yb(r.cerrados)).attr('rx', 2).style('fill', 'var(--green)');
+    svg.append('path').datum(rows).attr('class', 'lin').attr('d', d3.line().x((r) => x(r.mes) + x.bandwidth() / 2).y((r) => yl(r.abiertos)));
+    svg.selectAll('circle').data(rows).join('circle').attr('class', 'dot').attr('r', 3.5).attr('cx', (r) => x(r.mes) + x.bandwidth() / 2).attr('cy', (r) => yl(r.abiertos));
+    svg.selectAll('text.ab').data(rows.filter((r, i) => i === 0 || i === rows.length - 1)).join('text').attr('class', 'v').attr('text-anchor', 'middle').attr('x', (r) => x(r.mes) + x.bandwidth() / 2).attr('y', (r) => yl(r.abiertos) - 8).text((r) => r.abiertos);
+    svg.append('g').selectAll('rect').data(rows).join('rect').attr('x', (r) => x(r.mes) - x.step() * x.paddingInner() / 2).attr('width', x.step()).attr('y', m.t).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('mousemove', (ev, r) => showTip(ev, `${r.etiqueta}: ${r.ingresados} ingresados · ${r.cerrados} cerrados · ${r.abiertos} abiertos al cierre`)).on('mouseleave', hideTip);
+  });
+
+  dash.draw('em-nota', (el) => {
+    const d = dash.data('emision_area'); if (d.status !== 'ok') { el.textContent = ''; return; }
+    el.textContent = d.data.length ? `Compara la foto del ${acDMY(d.data[0].foto)} con hoy. "Emitidos" son los que estaban por emitir en la foto y hoy están en seguimiento o cerrados.`
+      : 'Aún no hay una foto mensual anterior. Ejecuta una vez instalarHistorial en Apps Script: guarda la foto de hoy y luego una automática el día 1 de cada mes.';
+  });
+  dash.draw('tb-em', (tb) => {
+    const d = dash.data('emision_area'); tb.replaceChildren(); if (d.status !== 'ok') return;
+    for (const r of d.data) {
+      const tr = document.createElement('tr');
+      acCell(tr, r.area); acCell(tr, r.base || '·', 'num'); acCell(tr, r.emitidos || '·', 'num' + (r.emitidos ? ' ok-t' : ''));
+      acCell(tr, r.logro == null ? '—' : r.logro + '%', 'num ' + (r.logro == null ? '' : r.logro >= 50 ? 'ok-t' : r.logro > 0 ? 'd-warn' : 'd-bad'));
+      acCell(tr, r.nuevos || '·', 'num'); acCell(tr, r.hoy || '·', 'num' + (r.hoy ? ' d-bad' : '')); tb.appendChild(tr);
+    }
+  });
+
+  dash.draw('k-seguim', (el) => {
+    const d = dash.data('seguim'); el.replaceChildren(); if (d.status !== 'ok' || !d.data[0]) return;
+    const r = d.data[0], pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+    const box = (l, n, dd) => { const b = document.createElement('div'); b.className = 'kbox'; for (const [c, t] of [['l', l], ['n', n], ['d', dd]]) { const s = document.createElement('span'); s.className = c; s.textContent = t; b.appendChild(s); } el.appendChild(b); };
+    box('Con contacto en 30 días', pc(r.contacto30, r.abiertos), `${r.contacto30} de ${r.abiertos} avisos abiertos`);
+    box('Sin contacto hace más de 60 días', String(r.sin60), 'avisos abiertos para retomar');
+    box('Con registro en Bitácora', pc(r.con_bitacora, r.abiertos), `${r.con_bitacora} de ${r.abiertos} avisos abiertos`);
+    box('Actividades abiertas', String(r.act_abiertas), `${r.act_vencidas} vencidas · ${r.act_total} registradas en total`);
+  });
+
+  dash.draw('ch-acc', (el) => {
+    const d = dash.data('acciones'); if (d.status !== 'ok' || !d.data) return; el.textContent = '';
+    acBars(el, d.data, 'accion', 'n', (r) => String(r.n), (r) => /^1/.test(r.accion) ? 'var(--red)' : /^2/.test(r.accion) ? 'var(--amber)' : /^3/.test(r.accion) ? 'var(--blue)' : 'var(--green)')
+      .attr('aria-label', 'Acciones pendientes: ' + d.data.map((r) => `${r.accion} ${r.n}`).join(', '));
+  });
+
+  dash.draw('chips-tipo', (el) => {
+    const d = dash.data('por_tipo'); el.replaceChildren(); if (d.status !== 'ok') return;
+    const mk = (tipo, label, n) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (window.acTipo.tipo === tipo ? ' on' : ''); b.append(label); if (n != null) { const s = document.createElement('b'); s.textContent = n; b.append(s); }
+      b.addEventListener('click', () => { window.acTipo.tipo = tipo; dash.draw('chips-tipo'); dash.draw('tb-tipo'); }); el.appendChild(b); };
+    mk('', 'Todos', null);
+    for (const r of d.data) mk(r.tipo, r.tipo, r.total);
+  });
+  document.getElementById('f-tipo-ab').addEventListener('change', (e) => { window.acTipo.abiertos = e.target.checked; dash.draw('tb-tipo'); });
+  dash.draw('tb-tipo', (tb) => {
+    const d = dash.data('avisos_tipo'); tb.replaceChildren(); if (d.status !== 'ok') return;
+    const f = window.acTipo;
+    for (const r of d.data.filter((x) => (!f.tipo || x.tipo === f.tipo) && (!f.abiertos || x.estado === 'Abierto' || x.estado === 'En Seguimiento'))) {
+      const tr = document.createElement('tr');
+      acCell(tr, r.id, 'id');
+      const te = acCell(tr, ''); const p = document.createElement('span'); p.className = 'pill ' + (r.estado === 'Abierto' ? 'bad' : r.estado === 'En Seguimiento' ? 'warn' : 'ok'); p.textContent = r.estado === 'Abierto' ? 'Por emitir' : r.estado; te.appendChild(p);
+      acCell(tr, r.dias == null ? '—' : fmt(r.dias), 'num' + (r.dias >= 365 ? ' d-bad' : ''));
+      acCell(tr, r.area || '—'); acCell(tr, String(r.responsable || '').split('/')[0] || '—'); acCell(tr, r.descripcion, 'desc'); acCell(tr, r.pendiente || '—', 'desc');
+      tb.appendChild(tr);
+    }
+  });
+})();
+</script>
+
 <div id="informe" hidden>
   <div class="inf-bar no-print">
     <button type="button" id="inf-volver">← Volver al panel</button>
@@ -703,6 +970,18 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   .inf .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
   .inf .tag.pe { background: #FBE3E3; color: #B42F2F; } .inf .tag.sg { background: #FCEFD9; color: #8A5A0F; }
   .inf .hot { color: #B42F2F; font-weight: 700; } .inf .warm { color: #8A5A0F; font-weight: 700; }
+  .inf .pag2 { break-before: page; page-break-before: always; padding-top: 4px; }
+  .inf table.rank td { border-bottom: 1px solid #EEF1F6; }
+  .inf td.sub { color: #5D6B7E; font-size: 11px; }
+  .inf .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+  .inf .tcard { border: 1px solid #DCE3EE; border-left: 4px solid #2F5597; border-radius: 8px; padding: 8px 10px; break-inside: avoid; }
+  .inf .tcard .tt { font-weight: 700; color: #1F3864; font-size: 12px; }
+  .inf .tcard .tn { font-size: 24px; font-weight: 700; line-height: 1.2; }
+  .inf .tcard .tn small { font-size: 11px; font-weight: 400; color: #5D6B7E; }
+  .inf .tcard .td { font-size: 11px; color: #5D6B7E; }
+  .inf .tcard .td.hot { color: #B42F2F; font-weight: 700; }
+  .inf .pag2 h2:first-child { margin-top: 0; }
+  @media print { .inf .tcard, .inf .barc i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .inf .kpis, .inf .tgrid { break-inside: avoid; } }
   .inf footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #DCE3EE; color: #5D6B7E; font-size: 10.5px; }
   body.ver-informe .wrap > .barra, body.ver-informe .wrap > .ac { display: none; }
   @media print {
@@ -780,15 +1059,70 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
     doc.append(el('h2', null, 'Ranking por área (avisos abiertos)'), el('div', {class: 'tw2'}, el('table', null,
       el('thead', null, el('tr', null, ...['#', 'Área', 'Abiertos', 'Por emitir', 'En seguimiento', 'Cerrados', 'Días máx.', 'Días prom.'].map((h, i) => el('th', {class: i >= 3 ? 'r' : ''}, h)))), tr)));
 
-    const tb = el('tbody');
-    for (const r of abiertos) {
-      tb.append(el('tr', null, el('td', {style: 'white-space:nowrap;font-weight:700;color:#1F3864'}, r.id),
-        el('td', {class: 'r' + (r.dias >= 365 ? ' hot' : r.dias >= 180 ? ' warm' : '')}, r.dias == null ? '—' : n(r.dias)),
-        el('td', null, el('span', {class: 'tag ' + (r.est === 'Por emitir' ? 'pe' : 'sg')}, r.est)),
-        el('td', {style: 'white-space:nowrap'}, r.etapa), el('td', null, area(r)), el('td', null, resp(r)), el('td', null, corto(r.descripcion, 90))));
+    // ===== Página 2: tarjetas y rankings por clasificación =====
+    const pag = el('div', {class: 'pag2'});
+    doc.append(pag);
+    const sec = (t) => { pag.append(el('h2', null, t)); };
+    const bars = (rows, lab, val, extra, col) => {
+      const mx = Math.max(1, ...rows.map((r) => r[val]));
+      const t = el('tbody');
+      rows.forEach((r, i) => t.append(el('tr', null, el('td', {class: 'rk'}, String(i + 1)), el('td', null, r[lab]),
+        el('td', {class: 'barc', style: 'width:45%'}, el('i', {style: 'width:' + (100 * r[val] / mx) + '%;opacity:.35;background:' + (col ? col(r) : '#3B6FD8')}), el('span', null, n(r[val]))),
+        el('td', {class: 'r sub'}, extra ? extra(r) : ''))));
+      return el('div', {class: 'tw2'}, el('table', {class: 'rank'}, t));
+    };
+
+    // Avance del mes
+    const mens = dash.data('mensual').data || [], em = dash.data('emision_area').data || [];
+    const act = mens[mens.length - 1] || {}, prev = mens[mens.length - 2] || {};
+    const emB = em.reduce((s, r) => s + r.base, 0), emE = em.reduce((s, r) => s + r.emitidos, 0);
+    const delta = (a, b) => (a == null || b == null) ? '' : (a - b > 0 ? '+' : '') + (a - b) + ' vs. mes anterior';
+    sec('Avance del mes');
+    pag.append(el('div', {class: 'kpis'},
+      kpi('#3B6FD8', 'Ingresados en el mes', n(act.ingresados), (prev.ingresados != null ? prev.ingresados + ' el mes anterior' : '')),
+      kpi('#24A07A', 'Cerrados en el mes', n(act.cerrados), (prev.cerrados != null ? prev.cerrados + ' el mes anterior' : '')),
+      kpi('#1F3864', 'Abiertos al cierre', n(act.abiertos), delta(act.abiertos, prev.abiertos)),
+      kpi('#E59A2B', 'Emitidos desde la última foto', em.length ? n(emE) + ' de ' + n(emB) : '—', em.length ? 'Logro ' + Math.round(100 * emE / (emB || 1)) + '% · foto del ' + acDMY(em[0].foto) : 'Disponible desde la primera foto mensual')));
+
+    // Evolución últimos 6 meses
+    const ult6 = mens.slice(-6);
+    if (ult6.length) {
+      sec('Evolución de los últimos 6 meses');
+      const fila = (l, k) => el('tr', null, el('td', {style: 'font-weight:700'}, l), ...ult6.map((r) => el('td', {class: 'r'}, n(r[k]))));
+      pag.append(el('div', {class: 'tw2'}, el('table', null, el('thead', null, el('tr', null, el('th', null, ''), ...ult6.map((r) => el('th', {class: 'r'}, r.etiqueta)))),
+        el('tbody', null, fila('Ingresados', 'ingresados'), fila('Cerrados', 'cerrados'), fila('Abiertos al cierre', 'abiertos')))));
     }
-    doc.append(el('h2', null, 'Avisos abiertos, del más antiguo al más reciente'), el('div', {class: 'tw2'}, el('table', null,
-      el('thead', null, el('tr', null, ...['N° AC', 'Días', 'Estado', 'Etapa', 'Área', 'Responsable', 'Descripción'].map((h, i) => el('th', {class: i === 1 ? 'r' : ''}, h)))), tb)));
+
+    // Por tipo de cambio: tarjetas
+    const tipos = (dash.data('por_tipo').data || []).filter((r) => r.pe + r.sg > 0);
+    sec('Avisos abiertos por tipo de cambio');
+    const tg = el('div', {class: 'tgrid'});
+    for (const r of tipos) tg.append(el('div', {class: 'tcard'}, el('div', {class: 'tt'}, r.tipo), el('div', {class: 'tn'}, n(r.pe + r.sg), el('small', null, ' abiertos')),
+      el('div', {class: 'td'}, n(r.pe) + ' por emitir · ' + n(r.sg) + ' en seguimiento · ' + n(r.cer) + ' cerrados'),
+      el('div', {class: 'td' + (r.dmax >= 365 ? ' hot' : '')}, 'Más antiguo: ' + n(r.dmax) + ' días')));
+    pag.append(tg);
+
+    // Emisión por área
+    if (em.length) {
+      sec('Ranking de emisión por área');
+      pag.append(bars(em.filter((r) => r.base || r.hoy).sort((a, b) => (b.logro ?? -1) - (a.logro ?? -1) || b.emitidos - a.emitidos), 'area', 'emitidos', (r) => (r.logro == null ? 'sin pendientes en la foto' : r.logro + '% de ' + r.base) + ' · ' + r.hoy + ' por emitir hoy', () => '#E59A2B'));
+    }
+
+    // Acciones pendientes
+    const acc = dash.data('acciones').data || [];
+    sec('Acciones en espera más frecuentes');
+    pag.append(bars(acc, 'accion', 'n', (r) => Math.round(100 * r.n / (abiertos.length || 1)) + '% de los abiertos', (r) => /^1/.test(r.accion) ? '#D64545' : /^2/.test(r.accion) ? '#E59A2B' : /^3/.test(r.accion) ? '#3B6FD8' : '#24A07A'));
+
+    // Seguimiento
+    const sgm = (dash.data('seguim').data || [])[0];
+    if (sgm) {
+      const pc = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
+      sec('Seguimiento');
+      pag.append(el('div', {class: 'kpis'},
+        kpi('#24A07A', 'Con contacto en 30 días', pc(sgm.contacto30, sgm.abiertos), n(sgm.contacto30) + ' de ' + n(sgm.abiertos) + ' abiertos'),
+        kpi('#D64545', 'Sin contacto > 60 días', n(sgm.sin60), 'avisos abiertos para retomar'),
+        kpi('#1F3864', 'Actividades abiertas', n(sgm.act_abiertas), n(sgm.act_vencidas) + ' vencidas')));
+    }
 
     doc.append(el('footer', null, 'Días contados desde la fecha de apertura del aviso. Etapas según QA-002: 1 Emisión, 2 Evaluación (V°B° QA), 3 Análisis de riesgo, 4 Implementación. No incluye avisos nulos ni rechazados. Fuente: registro de control de cambios PL-QA-002.01, leído el ' + hoy.toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}) + '.'));
   }
