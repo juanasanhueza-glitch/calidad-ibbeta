@@ -4,7 +4,7 @@
 <base target="_blank">
 <meta charset="utf-8">
 <style>
-  :root { --font-anthropic-sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  :root { --font-anthropic-sans: Arial, Helvetica, sans-serif; --font-anthropic-serif: Arial, Helvetica, sans-serif;
     --cds-font-size-caption: 12.5px; --cds-font-size-body: 14.5px; --cds-font-size-heading: 19px; --cds-font-size-title: 30px;
     --cds-gap-xs: 4px; --cds-gap-sm: 8px; --cds-gap-md: 14px; --cds-gap-xl: 30px; --cds-pad-md: 12px; --cds-pad-lg: 18px; --cds-radius: 8px;
     --color-bg: #F5F7FB; --color-panel: #FFFFFF; --color-fg: #1B2430; --color-fg-muted: #5D6B7E; --cds-text-secondary: #5D6B7E; --color-border-line: #DCE3EE; color-scheme: light; }
@@ -14,6 +14,9 @@
   .barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
   .barra button { font: inherit; font-weight: 600; color: #fff; background: #1F3864; border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
   .barra button:disabled { opacity: .6; cursor: wait; }
+  body:not(.es-admin) .solo-admin { display: none !important; }
+  .barra .adm { font-weight: 600; color: #1F3864; }
+  .barra button.sec { background: #fff; color: #1F3864; border: 1px solid #1F3864; }
   .barra .err { color: #D64545; font-weight: 600; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -49,7 +52,7 @@ window.dash = (function () {
 </head>
 <body>
 <div class="wrap">
-<div class="barra"><span id="sello">Leyendo la planilla…</span><button id="btn-act" type="button">↻ Actualizar</button></div>
+<div class="barra"><span id="sello">Leyendo la planilla…</span><button id="btn-inf" type="button" class="sec">📄 Informe mensual</button><button id="btn-act" type="button">↻ Actualizar</button></div>
 <style>
   .ac { --navy: #1F3864; --navy2: #2F5597; --blue: #3B6FD8; --red: #D64545; --amber: #E59A2B; --green: #24A07A; --ink-on: #FFFFFF;
         --tint: 11%; display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
@@ -176,23 +179,6 @@ window.dash = (function () {
     <div class="distl" data-draw="distl" data-source="resumen"></div>
   </section>
 
-  <section class="sec" id="por-emitir">
-    <h2>Por emitir: del más antiguo a hoy</h2>
-    <p class="muted">Número asignado, formulario F-QA-002.01 aún no redactado. La alerta usa 30 días sin contacto para recordar y 60 días (o fecha comprometida vencida) para escalar a jefatura.</p>
-    <div class="tw">
-      <table data-source="por_emitir" data-row-key="id">
-        <thead><tr><th data-field="id">N° AC</th><th class="num" data-field="dias">Días sin emitir</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="compromiso">Fecha comprometida</th><th data-field="ultimo">Último contacto</th><th data-field="proximo">Próximo paso</th><th data-field="alerta">Alerta</th></tr></thead>
-        <tbody data-draw="tb-pe"></tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="sec" id="correos">
-    <h2>Correos de seguimiento listos para enviar</h2>
-    <p class="muted">Un correo por responsable con todos sus avisos por emitir. El botón abre Gmail con destinatario, copia, asunto y texto escritos: revísalo y presiona Enviar. Después anótalo en la Bitácora.</p>
-    <div class="mail" data-draw="mail" data-source="correos"></div>
-  </section>
-
   <section class="two">
     <div class="card" id="etapas">
       <h2>En seguimiento por etapa</h2>
@@ -204,6 +190,23 @@ window.dash = (function () {
       <p class="muted">Días desde que se asignó el número.</p>
       <div class="chart" data-draw="ch-edad" data-source="edad_pe"></div>
     </div>
+  </section>
+
+  <section class="sec" id="por-emitir">
+    <h2>Por emitir: del más antiguo a hoy</h2>
+    <p class="muted">Número asignado, formulario F-QA-002.01 aún no redactado. La alerta usa 30 días sin contacto para recordar y 60 días (o fecha comprometida vencida) para escalar a jefatura.</p>
+    <div class="tw">
+      <table data-source="por_emitir" data-row-key="id">
+        <thead><tr><th data-field="id">N° AC</th><th class="num" data-field="dias">Días sin emitir</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="compromiso">Fecha comprometida</th><th data-field="ultimo">Último contacto</th><th data-field="proximo">Próximo paso</th><th data-field="alerta">Alerta</th></tr></thead>
+        <tbody data-draw="tb-pe"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec solo-admin" id="correos">
+    <h2>Correos de seguimiento listos para enviar</h2>
+    <p class="muted">Un correo por responsable con todos sus avisos por emitir. El botón abre Gmail con destinatario, copia, asunto y texto escritos: revísalo y presiona Enviar. Después anótalo en la Bitácora.</p>
+    <div class="mail" data-draw="mail" data-source="correos"></div>
   </section>
 
   <section class="sec" id="presionar">
@@ -258,7 +261,7 @@ window.dash = (function () {
     </div>
   </section>
 
-  <section class="sec" id="como">
+  <section class="sec solo-admin" id="como">
     <h2>Cómo se mantiene al día</h2>
     <div class="how">
       <div><span class="step">1 · Al asignar N°</span><p>Ingresa el aviso en REG_AC con estado Abierto. Usa la hoja Ticket AC para el correo de asignación.</p></div>
@@ -268,7 +271,7 @@ window.dash = (function () {
     </div>
   </section>
 
-  <section class="sec" id="hecho">
+  <section class="sec solo-admin" id="hecho">
     <h2>Lo que se mejoró en el registro</h2>
     <ul class="done">
       <li><b>Copia mejorada separada de la oficial</b>, con todo lo nuevo en azul marino para revisarlo antes de adoptarlo.</li>
@@ -650,17 +653,156 @@ window.acActualizar = function () {
   b.disabled = true; s.textContent = 'Leyendo la planilla…'; s.className = '';
   google.script.run
     .withSuccessHandler((raw) => {
-      try { dash._cargar(raw); s.textContent = 'Actualizado ' + new Date(raw.leido).toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}); }
+      try { document.body.classList.toggle('es-admin', !!raw.admin); dash._cargar(raw); s.textContent = 'Actualizado ' + new Date(raw.leido).toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}); }
       catch (e) { s.textContent = 'Error al procesar: ' + e.message; s.className = 'err'; }
       b.disabled = false;
     })
     .withFailureHandler((e) => { dash._error(e.message); s.textContent = 'No se pudo leer la planilla: ' + e.message; s.className = 'err'; b.disabled = false; })
     .getData();
 };
+document.getElementById('btn-inf').addEventListener('click', () => window.acInforme());
 document.getElementById('btn-act').addEventListener('click', () => window.acActualizar());
 window.acActualizar();
 setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 1000);
 </script>
+<div id="informe" hidden>
+  <div class="inf-bar no-print">
+    <button type="button" id="inf-volver">← Volver al panel</button>
+    <button type="button" id="inf-imprimir" class="pri">🖨 Imprimir / Guardar PDF</button>
+  </div>
+  <article class="inf" id="inf-doc"></article>
+</div>
+<style>
+  #informe { font-family: Arial, Helvetica, sans-serif; }
+  .inf-bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-bottom: 14px; }
+  .inf-bar button { font: 600 13px Arial, sans-serif; border-radius: 999px; padding: 7px 16px; cursor: pointer; border: 1px solid #1F3864; background: #fff; color: #1F3864; }
+  .inf-bar button.pri { background: #1F3864; color: #fff; }
+  .inf { background: #fff; color: #1B2430; max-width: 1000px; margin: 0 auto; padding: 32px 36px; border-radius: 12px; box-shadow: 0 6px 24px -14px rgba(31,56,100,.5); font-size: 12.5px; line-height: 1.45; }
+  .inf header { border-bottom: 3px solid #1F3864; padding-bottom: 12px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: flex-end; }
+  .inf h1 { margin: 0; font-size: 22px; color: #1F3864; }
+  .inf .sub { color: #5D6B7E; font-size: 12px; }
+  .inf h2 { font-size: 14px; color: #1F3864; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .inf .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .inf .kpi { border: 1px solid #DCE3EE; border-top: 4px solid var(--k); border-radius: 8px; padding: 10px 12px; }
+  .inf .kpi .l { font-size: 11px; font-weight: 700; color: var(--k); text-transform: uppercase; letter-spacing: .04em; }
+  .inf .kpi .n { font-size: 30px; font-weight: 700; line-height: 1.1; color: #1B2430; }
+  .inf .kpi .d { font-size: 11.5px; color: #5D6B7E; }
+  .inf ul.claves { margin: 0; padding-left: 18px; }
+  .inf ul.claves li { margin: 3px 0; }
+  .inf .tw2 { overflow-x: auto; }
+  @media (max-width: 600px) { .inf { padding: 18px 14px; } }
+  .inf table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  .inf th { background: #1F3864; color: #fff; text-align: left; padding: 6px 8px; font-weight: 700; }
+  .inf td { padding: 5px 8px; border-bottom: 1px solid #E4E9F1; vertical-align: top; }
+  .inf tbody tr:nth-child(even) td { background: #F6F8FC; }
+  .inf .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .inf .rk { font-weight: 700; color: #1F3864; text-align: center; width: 28px; }
+  .inf .barc { position: relative; min-width: 110px; }
+  .inf .barc i { position: absolute; left: 0; top: 50%; height: 10px; transform: translateY(-50%); background: #3B6FD8; border-radius: 3px; opacity: .25; }
+  .inf .barc span { position: relative; font-weight: 700; }
+  .inf .tag { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .inf .tag.pe { background: #FBE3E3; color: #B42F2F; } .inf .tag.sg { background: #FCEFD9; color: #8A5A0F; }
+  .inf .hot { color: #B42F2F; font-weight: 700; } .inf .warm { color: #8A5A0F; font-weight: 700; }
+  .inf footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #DCE3EE; color: #5D6B7E; font-size: 10.5px; }
+  body.ver-informe .wrap > .barra, body.ver-informe .wrap > .ac { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    html, body { background: #fff !important; }
+    .wrap { padding: 0 !important; max-width: none !important; }
+    .no-print { display: none !important; }
+    .inf { box-shadow: none; padding: 0; max-width: none; border-radius: 0; }
+    .inf th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .inf .kpi, .inf .tag, .inf .barc i, .inf tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .inf tr { break-inside: avoid; }
+  }
+</style>
+<script>
+(function () {
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const esC = (r) => r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP';
+  const n = (x) => Number(x || 0).toLocaleString('es-CL');
+  const el = (tag, attrs, ...kids) => { const e = document.createElement(tag); for (const k in (attrs || {})) { if (k === 'class') e.className = attrs[k]; else if (k === 'style') e.style.cssText = attrs[k]; else e.setAttribute(k, attrs[k]); } for (const c of kids) if (c != null) e.append(c); return e; };
+  const corto = (t, m) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > m ? t.slice(0, m - 1) + '…' : t; };
+  const area = (r) => (r.area || '').trim() || 'Sin área asignada';
+  const resp = (r) => String(r.responsable || '').split('/')[0].trim();
+  const med = (xs) => { const s = xs.filter((x) => x != null).sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
+
+  function construir() {
+    const reg = dash.data('reg').data || [];
+    const seg = dash.data('seguimiento').data || [];
+    const segMap = new Map(seg.map((r) => [r.id, r]));
+    const hoy = new Date(), mesIso = hoy.toISOString().slice(0, 7), anio = String(hoy.getFullYear());
+    const abiertos = reg.filter((r) => r.estado === 'Abierto' || r.estado === 'En Seguimiento')
+      .map((r) => ({...r, dias: acDias(r.apertura), est: r.estado === 'Abierto' ? 'Por emitir' : 'En seguimiento', etapa: r.estado === 'Abierto' ? '1 Emisión' : (segMap.get(r.id) || {}).etapa_nombre || ''}))
+      .sort((a, b) => (b.dias ?? -1) - (a.dias ?? -1));
+    const pe = abiertos.filter((r) => r.est === 'Por emitir'), sg = abiertos.filter((r) => r.est === 'En seguimiento');
+    const cer = reg.filter(esC), cerAnio = cer.filter((r) => r.cierre && r.cierre.startsWith(anio)), cerMes = cer.filter((r) => r.cierre && r.cierre.startsWith(mesIso));
+    const total = pe.length + sg.length + cer.length || 1, pct = (sg.length + cer.length) / total;
+    const m180 = abiertos.filter((r) => r.dias >= 180).length, m365 = abiertos.filter((r) => r.dias >= 365).length;
+
+    // Ranking por área
+    const A = new Map();
+    const g = (k) => { if (!A.has(k)) A.set(k, {area: k, pe: 0, sg: 0, cer: 0, dias: []}); return A.get(k); };
+    for (const r of pe) { const o = g(area(r)); o.pe++; o.dias.push(r.dias); }
+    for (const r of sg) { const o = g(area(r)); o.sg++; o.dias.push(r.dias); }
+    for (const r of cer) g(area(r)).cer++;
+    const rank = [...A.values()].map((o) => ({...o, ab: o.pe + o.sg, max: o.dias.length ? Math.max(...o.dias.filter((d) => d != null)) : null, prom: o.dias.length ? Math.round(o.dias.reduce((s, d) => s + (d || 0), 0) / o.dias.length) : null}))
+      .filter((o) => o.ab > 0).sort((a, b) => b.ab - a.ab || (b.max ?? 0) - (a.max ?? 0));
+    const maxAb = Math.max(1, ...rank.map((o) => o.ab));
+
+    const doc = document.getElementById('inf-doc'); doc.replaceChildren();
+    doc.append(el('header', null,
+      el('div', null, el('h1', null, 'Informe de Gestión y Control de Cambios'), el('div', {class: 'sub'}, 'Aseguramiento de Calidad · PL-QA-002.01 · Procedimiento QA-002')),
+      el('div', {class: 'sub', style: 'text-align:right'}, el('b', null, 'Informe ' + MESES[hoy.getMonth()] + ' ' + anio), el('br'), 'Estado al ' + hoy.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'}))));
+
+    const kpi = (col, l, num, d) => el('div', {class: 'kpi', style: '--k:' + col}, el('div', {class: 'l'}, l), el('div', {class: 'n'}, num), el('div', {class: 'd'}, d));
+    doc.append(el('h2', null, 'Resumen'), el('div', {class: 'kpis'},
+      kpi('#D64545', 'Por emitir', n(pe.length), pe.length ? 'Más antiguo: ' + n(pe[0].dias) + ' días · mediana ' + n(med(pe.map((r) => r.dias))) + ' días' : 'Sin pendientes'),
+      kpi('#E59A2B', 'En seguimiento', n(sg.length), sg.length ? 'Más antiguo: ' + n(sg[0].dias) + ' días · mediana ' + n(med(sg.map((r) => r.dias))) + ' días' : 'Sin pendientes'),
+      kpi('#24A07A', 'Cerrados', n(cer.length), n(cerAnio.length) + ' cerrados en ' + anio + ' · ' + n(cerMes.length) + ' este mes'),
+      kpi(pct >= 0.9 ? '#24A07A' : '#1F3864', 'Indicador de emisión', (100 * pct).toFixed(1).replace('.', ',') + '%', 'Meta 90% · ' + n(sg.length + cer.length) + ' de ' + n(total) + ' emitidos')));
+
+    const top = rank[0];
+    const claves = [
+      n(abiertos.length) + ' avisos abiertos: ' + n(pe.length) + ' sin emitir y ' + n(sg.length) + ' en seguimiento.',
+      n(m180) + ' avisos abiertos (' + Math.round(100 * m180 / (abiertos.length || 1)) + '%) superan los 180 días, y ' + n(m365) + ' superan un año.',
+      top ? 'El área con más avisos abiertos es ' + top.area + ' (' + n(top.ab) + ': ' + n(top.pe) + ' por emitir y ' + n(top.sg) + ' en seguimiento).' : null,
+      pct >= 0.9 ? 'El indicador de emisión cumple la meta del 90%.' : 'Para cumplir la meta del 90% faltan ' + n(Math.max(0, Math.ceil(0.9 * total - sg.length - cer.length))) + ' emisiones.'
+    ].filter(Boolean);
+    doc.append(el('h2', null, 'Mensajes clave'), el('ul', {class: 'claves'}, ...claves.map((t) => el('li', null, t))));
+
+    const tr = el('tbody');
+    rank.forEach((o, i) => {
+      const bar = el('td', {class: 'barc'}, el('i', {style: 'width:' + (100 * o.ab / maxAb) + '%'}), el('span', null, n(o.ab)));
+      tr.append(el('tr', null, el('td', {class: 'rk'}, String(i + 1)), el('td', null, o.area), bar, el('td', {class: 'r'}, n(o.pe)), el('td', {class: 'r'}, n(o.sg)), el('td', {class: 'r'}, n(o.cer)),
+        el('td', {class: 'r' + (o.max >= 365 ? ' hot' : o.max >= 180 ? ' warm' : '')}, o.max == null ? '—' : n(o.max)), el('td', {class: 'r'}, o.prom == null ? '—' : n(o.prom))));
+    });
+    doc.append(el('h2', null, 'Ranking por área (avisos abiertos)'), el('div', {class: 'tw2'}, el('table', null,
+      el('thead', null, el('tr', null, ...['#', 'Área', 'Abiertos', 'Por emitir', 'En seguimiento', 'Cerrados', 'Días máx.', 'Días prom.'].map((h, i) => el('th', {class: i >= 3 ? 'r' : ''}, h)))), tr)));
+
+    const tb = el('tbody');
+    for (const r of abiertos) {
+      tb.append(el('tr', null, el('td', {style: 'white-space:nowrap;font-weight:700;color:#1F3864'}, r.id),
+        el('td', {class: 'r' + (r.dias >= 365 ? ' hot' : r.dias >= 180 ? ' warm' : '')}, r.dias == null ? '—' : n(r.dias)),
+        el('td', null, el('span', {class: 'tag ' + (r.est === 'Por emitir' ? 'pe' : 'sg')}, r.est)),
+        el('td', {style: 'white-space:nowrap'}, r.etapa), el('td', null, area(r)), el('td', null, resp(r)), el('td', null, corto(r.descripcion, 90))));
+    }
+    doc.append(el('h2', null, 'Avisos abiertos, del más antiguo al más reciente'), el('div', {class: 'tw2'}, el('table', null,
+      el('thead', null, el('tr', null, ...['N° AC', 'Días', 'Estado', 'Etapa', 'Área', 'Responsable', 'Descripción'].map((h, i) => el('th', {class: i === 1 ? 'r' : ''}, h)))), tb)));
+
+    doc.append(el('footer', null, 'Días contados desde la fecha de apertura del aviso. Etapas según QA-002: 1 Emisión, 2 Evaluación (V°B° QA), 3 Análisis de riesgo, 4 Implementación. No incluye avisos nulos ni rechazados. Fuente: registro de control de cambios PL-QA-002.01, leído el ' + hoy.toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}) + '.'));
+  }
+
+  window.acInforme = function () {
+    if (dash.data('reg').status !== 'ok') return;
+    construir();
+    document.getElementById('informe').hidden = false; document.body.classList.add('ver-informe'); window.scrollTo(0, 0);
+  };
+  document.getElementById('inf-volver').addEventListener('click', () => { document.getElementById('informe').hidden = true; document.body.classList.remove('ver-informe'); });
+  document.getElementById('inf-imprimir').addEventListener('click', () => window.print());
+})();
+</script>
+
 </div>
 </body>
 </html>

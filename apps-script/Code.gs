@@ -5,6 +5,8 @@
  *   Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario de ibbeta.cl
  */
 var SPREADSHEET_ID = '1Tu8rQZ--_Taii3fzkD2_kq75vNt14CeIP14San87pjQ';
+// Cuentas que ven la sección de correos de seguimiento (administración del proceso).
+var ADMINS = ['nombre.apellido@ibbeta.cl']; // reemplazar por la cuenta administradora
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -26,11 +28,14 @@ function leer_(ss, hoja, fila, ncol) {
 
 function getData() {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var usuario = (Session.getActiveUser().getEmail() || '').toLowerCase();
+  var admin = ADMINS.indexOf(usuario) >= 0;
   return {
+    admin: admin,
     reg: leer_(ss, 'REG_AC', 1, 38),          // A:AL
     bitacora: leer_(ss, 'Bitácora', 1, 6),    // A:F
     actividades: leer_(ss, 'Actividades', 1, 10), // A:J
-    directorio: leer_(ss, 'Correos', 3, 10),  // A3:J
+    directorio: admin ? leer_(ss, 'Correos', 3, 10) : [],  // A3:J, solo administración
     leido: new Date().toISOString()
   };
 }

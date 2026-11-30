@@ -15,6 +15,11 @@ El panel lee la copia mejorada (PL-QA-002.01 ... PROPUESTA) cada vez que alguien
 6. **Implementar**. Autoriza el acceso cuando Google lo pida.
 7. Copia la **URL de la aplicación web** (termina en `/exec`) y pásamela. Con ella actualizo la tarjeta del portal.
 
+## Qué ve cada persona
+
+- Todos (cuenta @ibbeta.cl): panel completo y botón **Informe mensual** (vista ejecutiva para gerencia, imprimible o guardable en PDF).
+- Solo las cuentas de `ADMINS` (en Code.gs): correos de seguimiento, "Cómo se mantiene al día" y "Lo que se mejoró".
+
 ## Si después cambias el código
 
 Para mantener la misma URL, usa **Implementar > Gestionar implementaciones > editar (lápiz) > Versión: Nueva versión > Implementar**. Si eliges "Nueva implementación", la URL cambia.
