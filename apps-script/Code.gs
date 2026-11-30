@@ -27,6 +27,14 @@ function leer_(ss, hoja, fila, ncol) {
   return v;
 }
 
+// Avisos 2020-2022 desde la hoja histórica REG_2.0: [ID, Año, Estado].
+function historico_(ss) {
+  if (!ss.getSheetByName('REG_2.0')) return [];
+  var v = leer_(ss, 'REG_2.0', 2, 4), out = [['ID', 'Año', 'Estado']];
+  v.forEach(function (r) { var a = String(r[0]).trim(); if (r[3] && a >= '2020' && a <= '2022') out.push([r[3], a, r[1]]); });
+  return out;
+}
+
 function getData() {
   var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
   var usuario = (Session.getActiveUser().getEmail() || '').toLowerCase();
@@ -37,6 +45,7 @@ function getData() {
     bitacora: leer_(ss, 'Bitácora', 1, 6),    // A:F
     actividades: leer_(ss, 'Actividades', 1, 10), // A:J
     directorio: admin ? leer_(ss, 'Correos', 3, 10) : [],  // A3:J, solo administración
+    historico: historico_(ss),  // REG_2.0, años 2020-2022 (antes de REG_AC)
     historial: ss.getSheetByName('Historial') ? leer_(ss, 'Historial', 1, 8) : [],
     leido: new Date().toISOString()
   };

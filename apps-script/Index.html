@@ -723,7 +723,7 @@ window.acActualizar = function () {
   b.disabled = true; s.textContent = 'Leyendo la planilla…'; s.className = '';
   google.script.run
     .withSuccessHandler((raw) => {
-      try { document.body.classList.toggle('es-admin', !!raw.admin); dash._cargar(raw); s.textContent = 'Actualizado ' + new Date(raw.leido).toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}); }
+      try { window.acRaw = raw; document.body.classList.toggle('es-admin', !!raw.admin); dash._cargar(raw); s.textContent = 'Actualizado ' + new Date(raw.leido).toLocaleString('es-CL', {dateStyle: 'short', timeStyle: 'short'}); }
       catch (e) { s.textContent = 'Error al procesar: ' + e.message; s.className = 'err'; }
       b.disabled = false;
     })
@@ -982,6 +982,11 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   .inf .tcard .td.hot { color: #B42F2F; font-weight: 700; }
   .inf .pag2 h2:first-child { margin-top: 0; }
   @media print { .inf .tcard, .inf .barc i { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .inf .kpis { break-inside: avoid; } }
+  .inf table.anios tr.tot td { border-top: 2px solid #1F3864; font-weight: 700; background: #EEF2F8; }
+  .inf .stk { display: flex; height: 10px; border-radius: 3px; overflow: hidden; background: #F1F4F9; }
+  .inf .stk i { display: block; height: 100%; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .inf p.nota { color: #5D6B7E; font-size: 10.5px; margin: 4px 0 0; }
+  @media print { .inf table.anios tr.tot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   .inf footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #DCE3EE; color: #5D6B7E; font-size: 10.5px; }
   body.ver-informe .wrap > .barra, body.ver-informe .wrap > .ac { display: none; }
   @page { size: A4 portrait; margin: 14mm 12mm 16mm;
@@ -1077,6 +1082,27 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
         el('td', {class: 'r sub'}, extra ? extra(r) : ''))));
       return el('div', {class: 'tw2'}, el('table', {class: 'rank'}, t));
     };
+
+    // Avisos por año y estado (2020 en adelante)
+    {
+      const hist = (window.acRaw && window.acRaw.historico) || [];
+      const filas = [];
+      for (const r of hist.slice(1)) filas.push({anio: String(r[1]).trim(), estado: String(r[2] || '').trim()});
+      for (const r of reg) { const m = /-(\d{2})$/.exec(r.id || ''); const a = m ? '20' + m[1] : (r.apertura || '').slice(0, 4); filas.push({anio: a, estado: r.estado}); }
+      const cat = (e) => e === 'Abierto' ? 'pe' : e === 'En Seguimiento' ? 'sg' : /^(cerrado|resuelto)/i.test(e) ? 'cer' : /nulo|rechazado/i.test(e) ? 'nul' : 'otro';
+      const anios = []; for (let a = 2020; a <= hoy.getFullYear(); a++) anios.push(String(a));
+      const T = anios.map((a) => { const o = {anio: a, pe: 0, sg: 0, cer: 0, nul: 0, otro: 0}; for (const f of filas) if (f.anio === a) o[cat(f.estado)]++; o.total = o.pe + o.sg + o.cer + o.nul + o.otro; return o; });
+      const tot = T.reduce((s, o) => { for (const k of ['pe', 'sg', 'cer', 'nul', 'otro', 'total']) s[k] += o[k]; return s; }, {anio: 'Total', pe: 0, sg: 0, cer: 0, nul: 0, otro: 0, total: 0});
+      const mx = Math.max(1, ...T.map((o) => o.total));
+      const pcC = (o) => { const v = o.total - o.nul; return v ? Math.round(100 * o.cer / v) + '%' : '—'; };
+      const barra = (o) => { const d = el('div', {class: 'stk'}); for (const [k, c] of [['pe', '#D64545'], ['sg', '#E59A2B'], ['cer', '#24A07A'], ['nul', '#B8C2D1']]) if (o[k]) d.append(el('i', {style: 'width:' + (100 * o[k] / mx) + '%;background:' + c})); return d; };
+      const row = (o, b) => el('tr', b ? {class: 'tot'} : null, el('td', {style: 'font-weight:700'}, o.anio), el('td', {class: 'r'}, o.pe ? n(o.pe) : '·'), el('td', {class: 'r'}, o.sg ? n(o.sg) : '·'), el('td', {class: 'r'}, o.cer ? n(o.cer) : '·'), el('td', {class: 'r'}, o.nul ? n(o.nul) : '·'), el('td', {class: 'r', style: 'font-weight:700'}, n(o.total)), el('td', {class: 'r'}, pcC(o)), el('td', {style: 'width:30%'}, b ? '' : barra(o)));
+      sec('Avisos por año y estado (2020–' + anio + ')');
+      pag.append(el('div', {class: 'tw2'}, el('table', {class: 'anios'},
+        el('thead', null, el('tr', null, ...['Año', 'Por emitir', 'En seguimiento', 'Cerrados', 'Nulos / rechazados', 'Total', '% cerrado', ''].map((h, i) => el('th', {class: i >= 1 && i <= 6 ? 'r' : ''}, h)))),
+        el('tbody', null, ...T.map((o) => row(o)), row(tot, true)))),
+        el('p', {class: 'nota'}, 'Año según el correlativo del aviso (AC-NN-AA). 2020 a 2022 desde el registro histórico REG_2.0; desde 2023, REG_AC. % cerrado sobre los avisos no anulados.' + (tot.otro ? ' ' + tot.otro + ' con otro estado se cuentan solo en el total.' : '')));
+    }
 
     // Avance del mes
     const mens = dash.data('mensual').data || [], em = dash.data('emision_area').data || [];
