@@ -193,7 +193,7 @@ window.dash = (function () {
   </div>
   <div class="tw" id="b-res" hidden>
     <table data-source="reg" data-row-key="id">
-      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th data-field="tipo">Tipo de cambio</th><th class="num" data-field="apertura">Apertura</th><th data-field="area">Área</th><th data-field="descripcion">Descripción</th><th data-field="productos">Producto / MP / código</th><th data-field="api">API</th><th data-field="pendiente">Pendiente</th></tr></thead>
+      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th data-field="tipo">Tipo de cambio</th><th class="num" data-field="apertura">Apertura</th><th class="num" data-field="cierre">Cierre</th><th data-field="area">Área</th><th data-field="descripcion">Descripción</th><th data-field="productos">Producto / MP / código</th><th data-field="api">API</th><th data-field="pendiente">Pendiente</th></tr></thead>
       <tbody id="b-tb"></tbody>
     </table>
   </div>
@@ -284,7 +284,7 @@ window.dash = (function () {
   <div class="controls"><select id="f-resp" class="dash-select" aria-label="Responsable"><option value="">Todos los responsables</option></select><label class="muted"><input type="checkbox" id="f-tipo-ab" checked> Solo abiertos (por emitir y en seguimiento)</label><span class="muted" id="f-tipo-n"></span></div>
   <div class="tw">
     <table data-source="avisos_tipo" data-row-key="id">
-      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th class="num" data-field="dias">Días</th><th data-field="area">Área</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="pendiente">Pendiente</th></tr></thead>
+      <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th class="num" data-field="dias">Días</th><th class="num" data-field="cierre">Cierre</th><th data-field="area">Área</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="pendiente">Pendiente</th></tr></thead>
       <tbody data-draw="tb-tipo"></tbody>
     </table>
   </div>
@@ -877,7 +877,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   const acResp = (r) => String(r.responsable || '').split('/')[0].trim() || 'Sin responsable';
   dash.calc('avisos_tipo', {
     title: 'Avisos del tipo elegido', inputs: ['reg'],
-    fn: (reg) => reg.filter((r) => !NULO(r.estado)).map((r) => ({id: r.id, tipo: tipoDe(r), estado: r.estado, dias: (r.estado === 'Abierto' || r.estado === 'En Seguimiento') ? acDias(r.apertura) : null, area: r.area, responsable: r.responsable, descripcion: r.descripcion, pendiente: r.pendiente}))
+    fn: (reg) => reg.filter((r) => !NULO(r.estado)).map((r) => ({id: r.id, tipo: tipoDe(r), estado: r.estado, dias: (r.estado === 'Abierto' || r.estado === 'En Seguimiento') ? acDias(r.apertura) : null, cierre: r.cierre, area: r.area, responsable: r.responsable, descripcion: r.descripcion, pendiente: r.pendiente}))
       .sort((a, b) => (b.dias ?? -1) - (a.dias ?? -1))
   });
 
@@ -967,6 +967,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
       acCell(tr, r.id, 'id');
       const te = acCell(tr, ''); const p = document.createElement('span'); p.className = 'pill ' + (r.estado === 'Abierto' ? 'bad' : r.estado === 'En Seguimiento' ? 'warn' : 'ok'); p.textContent = r.estado === 'Abierto' ? 'Por emitir' : r.estado; te.appendChild(p);
       acCell(tr, r.dias == null ? '—' : fmt(r.dias), 'num' + (r.dias >= 365 ? ' d-bad' : ''));
+      acCell(tr, r.cierre ? acDMY(r.cierre) : /Cerrado|RESUELTO/.test(r.estado) ? 'Sin fecha' : '—', 'nw' + (r.cierre ? ' ok-t' : /Cerrado|RESUELTO/.test(r.estado) ? ' d-warn' : ''));
       acCell(tr, r.area || '—'); acCell(tr, String(r.responsable || '').split('/')[0] || '—'); acCell(tr, r.descripcion, 'desc'); acCell(tr, r.pendiente || '—', 'desc');
       tb.appendChild(tr);
     }
@@ -1009,6 +1010,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
       p.textContent = r.estado === 'Abierto' ? 'Por emitir' : r.estado; te.appendChild(p);
       acCell(tr, r.tipo || '—', 'nw');
       acCell(tr, r.apertura ? acDMY(r.apertura) : '—', 'nw');
+      acCell(tr, r.cierre ? acDMY(r.cierre) : (r.estado === 'Abierto' || r.estado === 'En Seguimiento' ? 'Abierto' : /Cerrado|RESUELTO/.test(r.estado) ? 'Sin fecha' : '—'), 'nw' + (r.cierre ? ' ok-t' : /Cerrado|RESUELTO/.test(r.estado) ? ' d-warn' : ''));
       acCell(tr, NA(r.area) || '—');
       acCell(tr, r.descripcion, 'desc');
       acCell(tr, [NA(r.productos), NA(r.codigo) && !sinT(r.productos).includes(sinT(r.codigo)) ? 'Cód. ' + NA(r.codigo) : ''].filter(Boolean).join(' · ') || '—', 'desc');
