@@ -232,6 +232,57 @@
   .notice { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12.5px; }
   .notice[hidden] { display: none; }
   footer.page { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  /* Botones de la barra: Actualizar e Informe */
+  .btn .ic { display: inline-block; vertical-align: -3px; margin-right: 5px; }
+  .btn:disabled { opacity: .65; cursor: progress; }
+  .btn.spin .ic { animation: girar .9s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .btn-report { border-color: var(--accent-soft-line); color: var(--accent); background: var(--accent-soft); }
+  .btn-report:hover { background: var(--surface); }
+  .sync.flash { color: var(--good); font-weight: 600; }
+
+  /* ===== Informe ejecutivo (solo impresión) ===== */
+  #informe { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 13mm 12mm 14mm; }
+    :root, :root[data-theme="dark"] { color-scheme: light; }
+    html, body { background: #fff !important; color: #1c1b17 !important; font-size: 10.5px; }
+    body > .wrap { display: none !important; }
+    #informe { display: block; font-family: "Roboto", system-ui, sans-serif; color: #1c1b17; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  .ri-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; border-bottom: 2px solid #1b4f8c; padding-bottom: 8px; margin-bottom: 12px; }
+  .ri-head img { height: 26px; width: auto; display: block; margin-bottom: 6px; }
+  .ri-head h1 { font-size: 19px; margin: 0; color: #1b4f8c; letter-spacing: -0.01em; }
+  .ri-head .ri-sub { margin: 2px 0 0; color: #58564c; font-size: 11px; }
+  .ri-head .ri-meta { text-align: right; font-size: 10px; color: #58564c; line-height: 1.5; white-space: nowrap; }
+  .ri-head .ri-meta b { color: #1c1b17; }
+  .ri-key { border: 1px solid #f3c9c4; background: #fdf1ef; border-left: 4px solid #b42318; border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; font-size: 12px; line-height: 1.45; }
+  .ri-key.ok { border-color: #bfe3bf; background: #eef8ee; border-left-color: #0a7d0a; }
+  .ri-key .lab { display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #7d7b70; margin-bottom: 2px; }
+  .ri-kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 14px; }
+  .ri-kpi { border: 1px solid #e4e2da; border-radius: 6px; padding: 6px 8px; }
+  .ri-kpi .v { font-family: "Roboto Mono", monospace; font-size: 18px; font-weight: 600; line-height: 1.1; }
+  .ri-kpi .l { font-size: 9px; color: #58564c; text-transform: uppercase; letter-spacing: .03em; }
+  .ri-kpi.rev .v { color: #1b4f8c; } .ri-kpi.apr .v { color: #6d3fc0; } .ri-kpi.eje .v { color: #c77700; } .ri-kpi.hot .v { color: #b42318; }
+  #informe h2 { font-size: 12.5px; margin: 14px 0 5px; color: #1c1b17; text-transform: uppercase; letter-spacing: .04em; }
+  #informe .ri-note { font-size: 9.5px; color: #7d7b70; margin: 0 0 6px; }
+  .ri-t { width: 100%; border-collapse: collapse; font-size: 10px; }
+  .ri-t th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; color: #58564c; background: #f3f2ec; border-bottom: 1px solid #d2cfc3; padding: 4px 6px; }
+  .ri-t td { border-bottom: 1px solid #ebe9e2; padding: 4px 6px; vertical-align: top; }
+  .ri-t .n { text-align: right; font-family: "Roboto Mono", monospace; white-space: nowrap; }
+  .ri-t .c { text-align: center; }
+  .ri-t tr { break-inside: avoid; }
+  .ri-t .pos { font-weight: 700; color: #7d7b70; width: 18px; }
+  .ri-t .ri-who { font-weight: 700; }
+  .ri-t .zero { color: #c9c6ba; }
+  .ri-d { display: inline-block; min-width: 34px; text-align: center; font-weight: 700; border-radius: 999px; padding: 1px 6px; font-family: "Roboto Mono", monospace; }
+  .ri-d.hot { background: #fde8e6; color: #b42318; } .ri-d.warm { background: #fdf1e2; color: #a15c00; } .ri-d.ok { background: #e3f5e1; color: #0a7d0a; }
+  .ri-st { font-size: 9px; font-weight: 700; border-radius: 999px; padding: 1px 6px; white-space: nowrap; }
+  .ri-st.rev { background: #e4ecf5; color: #1b4f8c; } .ri-st.apr { background: #efe9fa; color: #6d3fc0; } .ri-st.eje { background: #fdf1e2; color: #a15c00; }
+  .ri-person { break-inside: avoid; margin-top: 8px; }
+  .ri-person h3 { font-size: 11px; margin: 0 0 3px; display: flex; gap: 8px; align-items: baseline; }
+  .ri-person h3 span { font-weight: 400; color: #58564c; font-size: 10px; }
+  .ri-foot { margin-top: 14px; padding-top: 6px; border-top: 1px solid #e4e2da; font-size: 9px; color: #7d7b70; display: flex; justify-content: space-between; gap: 12px; }
 </style>
 </head>
 <body>
@@ -252,7 +303,8 @@
       <a class="btn btn-primary" href="https://docs.google.com/spreadsheets/d/14A8s1eLHnjuFvR94GVBSyzL2UCRgejnU0x5K4nowE50/edit#gid=0" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
         Ingresar tareas en la planilla</a>
-      <button class="btn" id="reload" type="button">Actualizar</button>
+      <button class="btn" id="reload" type="button" title="Vuelve a leer la planilla ahora"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button>
+      <button class="btn btn-report" id="print-report" type="button" title="Informe ejecutivo para jefatura: ranking de documentos pendientes por persona"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Imprimir informe</button>
     </span>
   </div>
   <div class="notice" id="notice" hidden></div>
@@ -340,6 +392,8 @@
     Validaciones · Espacio QA. Los datos se ingresan en la <a href="https://docs.google.com/spreadsheets/d/14A8s1eLHnjuFvR94GVBSyzL2UCRgejnU0x5K4nowE50/edit#gid=0" target="_blank" rel="noopener">planilla «VALIDACIONES – Seguimiento de documentos»</a> (pestaña Registro); esta página solo los muestra.
   </footer>
 </div>
+
+<div id="informe" aria-hidden="true"></div>
 
 <script>
 (function () {
@@ -767,14 +821,125 @@
   tabs.forEach(function (t) { t.addEventListener("click", function () { openPanel(t.getAttribute("data-panel")); }); });
   try { var saved = localStorage.getItem("val-panel"); if (saved) openPanel(saved); } catch (e) {}
 
+  // ===== Informe ejecutivo para jefatura =====
+  function repKind(t) { return t.kind === "rev" ? "rev" : t.kind === "apr" ? "apr" : "eje"; }
+  var REP_LABEL = { rev: "En revisión", apr: "En firma", eje: "En ejecución" };
+  function repDetail(t) {
+    if (t.kind === "rev") return "Revisar";
+    if (t.kind === "apr") return "Aprobar / firmar";
+    if (t.etapa === "Corrigiendo") return "Corregir observaciones";
+    if (t.etapa === "Por entregar") return "Entregar a revisión";
+    return "Ejecutar";
+  }
+  function buildReport() {
+    var pend = TASKS.filter(function (t) { return t.etapa !== "Cerrada"; });
+    var g = {};
+    pend.forEach(function (t) {
+      var k = t.waiting, kk = repKind(t);
+      g[k] = g[k] || { name: k, rev: 0, apr: 0, eje: 0, total: 0, max: 0, sum: 0, hot: 0, docs: [] };
+      g[k][kk]++; g[k].total++; g[k].sum += (t.days || 0); g[k].docs.push(t);
+      if ((t.days || 0) >= HOT) g[k].hot++;
+      if ((t.days || 0) >= g[k].max) { g[k].max = t.days || 0; g[k].oldestTask = t; }
+    });
+    var rank = Object.keys(g).map(function (k) { return g[k]; })
+      .sort(function (a, b) { return (b.max - a.max) || (b.total - a.total) || a.name.localeCompare(b.name); });
+    rank.forEach(function (p) { p.docs.sort(function (a, b) { return (b.days || 0) - (a.days || 0); }); });
+
+    var tot = { rev: 0, apr: 0, eje: 0 }, hot = 0, maxDays = 0;
+    pend.forEach(function (t) { tot[repKind(t)]++; if ((t.days || 0) >= HOT) hot++; maxDays = Math.max(maxDays, t.days || 0); });
+    var mes = TASKS.filter(function (t) { return t.etapa === "Cerrada" && t.fcierre && t.fcierre.getMonth() === TODAY.getMonth() && t.fcierre.getFullYear() === TODAY.getFullYear(); }).length;
+
+    var now = new Date();
+    var corte = fmt(now) + " · " + now.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+    var logo = document.querySelector(".logo-chip img");
+    var dd = function (d) { return '<span class="ri-d ' + dayClass(d) + '">' + (d == null ? "–" : d) + "</span>"; };
+    var num = function (n) { return n ? String(n) : '<span class="zero">0</span>'; };
+    var codeOf = function (t) { return esc(t.cod || t.id) + (t.ed && !/^n\/?a$/i.test(t.ed) ? " " + esc(t.ed) : ""); };
+
+    var h = '<div class="ri-head"><div>' + (logo ? '<img src="' + logo.getAttribute("src") + '" alt="IBBeta">' : "") +
+      '<h1>Informe ejecutivo · Validaciones</h1>' +
+      '<p class="ri-sub">Documentos pendientes por persona: quién debe más y desde hace cuánto.</p></div>' +
+      '<div class="ri-meta">Corte: <b>' + corte + "</b><br>Área: Validación y Calificación<br>Fuente: planilla VALIDACIONES – Registro" +
+      (demo ? "<br><b>DATOS DE EJEMPLO</b>" : "") + "</div></div>";
+
+    if (!pend.length) {
+      h += '<div class="ri-key ok"><span class="lab">Mensaje clave</span>No hay documentos pendientes: todo está cerrado.</div>';
+    } else {
+      var top = rank[0], ot = top.oldestTask;
+      h += '<div class="ri-key' + (top.max < WARM ? " ok" : "") + '"><span class="lab">Mensaje clave</span>' +
+        "La espera más larga está con <b>" + esc(top.name) + "</b>: " + plural(top.total, "documento pendiente", "documentos pendientes") +
+        "; el más antiguo (<b>" + codeOf(ot) + "</b>, " + REP_LABEL[repKind(ot)].toLowerCase() + ") lleva <b>" + plural(top.max, "día", "días") + "</b>." +
+        (hot ? " En total hay <b>" + plural(hot, "documento detenido", "documentos detenidos") + "</b> hace " + HOT + " días o más." : "") + "</div>";
+    }
+
+    h += '<div class="ri-kpis">' +
+      '<div class="ri-kpi"><div class="v">' + pend.length + '</div><div class="l">Pendientes</div></div>' +
+      '<div class="ri-kpi rev"><div class="v">' + tot.rev + '</div><div class="l">En revisión</div></div>' +
+      '<div class="ri-kpi apr"><div class="v">' + tot.apr + '</div><div class="l">En firma</div></div>' +
+      '<div class="ri-kpi eje"><div class="v">' + tot.eje + '</div><div class="l">En ejecución</div></div>' +
+      '<div class="ri-kpi hot"><div class="v">' + hot + '</div><div class="l">Detenidos ≥ ' + HOT + ' días</div></div>' +
+      '<div class="ri-kpi"><div class="v">' + maxDays + '</div><div class="l">Espera máx. (días)</div></div>' +
+      "</div>";
+
+    h += "<h2>Ranking: quién debe documentos</h2>" +
+      '<p class="ri-note">Ordenado por días de espera, del documento más antiguo al más reciente. Cerrados este mes: ' + mes + ".</p>";
+    if (rank.length) {
+      h += '<table class="ri-t"><thead><tr><th>#</th><th>Persona</th><th class="c">En revisión</th><th class="c">En firma</th><th class="c">En ejecución</th>' +
+        '<th class="c">Total</th><th class="c">Días máx.</th><th class="c">Prom.</th><th>Documento más antiguo</th></tr></thead><tbody>' +
+        rank.map(function (p, i) {
+          var o = p.oldestTask;
+          return "<tr><td class=\"pos\">" + (i + 1) + '</td><td class="ri-who">' + esc(p.name) + "</td>" +
+            '<td class="c">' + num(p.rev) + '</td><td class="c">' + num(p.apr) + '</td><td class="c">' + num(p.eje) + "</td>" +
+            '<td class="c"><b>' + p.total + "</b></td><td class=\"c\">" + dd(p.max) + '</td><td class="c">' + Math.round(p.sum / p.total) + "</td>" +
+            "<td>" + codeOf(o) + " · " + esc(o.doc.length > 60 ? o.doc.slice(0, 58) + "…" : o.doc) + "</td></tr>";
+        }).join("") + "</tbody></table>";
+    }
+
+    if (rank.length) {
+      h += "<h2>Detalle por persona</h2>";
+      rank.forEach(function (p) {
+        h += '<div class="ri-person"><h3>' + esc(p.name) + "<span>" + plural(p.total, "documento", "documentos") +
+          (p.hot ? " · " + p.hot + " con " + HOT + "+ días" : "") + "</span></h3>" +
+          '<table class="ri-t"><thead><tr><th style="width:110px">Código</th><th>Documento</th><th style="width:78px">Estado</th><th style="width:118px">Acción pendiente</th><th style="width:118px">Responsable</th><th style="width:62px">Desde</th><th class="c" style="width:44px">Días</th></tr></thead><tbody>' +
+          p.docs.map(function (t) {
+            var k = repKind(t);
+            return "<tr><td>" + codeOf(t) + "</td><td>" + esc(t.doc) + '</td><td><span class="ri-st ' + k + '">' + REP_LABEL[k] + "</span></td>" +
+              "<td>" + repDetail(t) + "</td><td>" + esc(short(t.resp)) + "</td><td>" + fmt(t.since) + '</td><td class="c">' + dd(t.days) + "</td></tr>";
+          }).join("") + "</tbody></table></div>";
+      });
+    }
+
+    h += '<div class="ri-foot"><span><b>En revisión</b>: entregado al revisor, sin resultado. <b>En firma</b>: entregado para aprobación o firma. ' +
+      "<b>En ejecución</b>: por ejecutar, por entregar o devuelto para corregir (lo debe el responsable).</span>" +
+      "<span>Semáforo: &lt; " + WARM + " días verde · " + WARM + "–" + (HOT - 1) + " ámbar · ≥ " + HOT + " rojo</span></div>";
+    return h;
+  }
+  function printReport() {
+    if (!TASKS.length && !demo) { alert("Todavía no hay datos cargados. Presiona «Actualizar» e inténtalo de nuevo."); return; }
+    document.getElementById("informe").innerHTML = buildReport();
+    var prev = document.title;
+    document.title = "Informe Validaciones " + fmt(new Date()).replace(/\//g, "-");
+    window.print();
+    setTimeout(function () { document.title = prev; }, 1000);
+  }
+  document.getElementById("print-report").addEventListener("click", printReport);
+
   // ===== Carga =====
   function setSync(state, msg) {
     var el = document.getElementById("sync");
     el.innerHTML = '<span class="sync-dot ' + (state === "live" ? "live" : state === "err" ? "err" : "") + '"></span> ' + esc(msg);
   }
-  function load() {
-    setSync("", "Cargando…");
-    var p = demo ? Promise.resolve(null) : fetch(PUB_CSV_URL || GVIZ_URL, { cache: "no-store" }).then(function (r) {
+  var loading = false;
+  function load(manual) {
+    if (loading) return;
+    loading = true;
+    TODAY = new Date(); TODAY.setHours(0,0,0,0); // por si la página queda abierta de un día para otro
+    var rb = document.getElementById("reload");
+    rb.disabled = true; rb.classList.add("spin");
+    setSync("", manual ? "Actualizando…" : "Cargando…");
+    var url = PUB_CSV_URL || GVIZ_URL;
+    url += (url.indexOf("?") < 0 ? "?" : "&") + "_=" + Date.now(); // evita la copia en caché del navegador
+    var p = demo ? Promise.resolve(null) : fetch(url, { cache: "no-store" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.text();
     });
@@ -785,7 +950,8 @@
       if (!demo && text && /^\s*<!DOCTYPE|<html/i.test(text)) throw new Error("sin acceso");
       TASKS = rows.filter(function (c) { return c && (c[C.doc] || "").trim(); }).map(toTask);
       document.getElementById("notice").hidden = true;
-      setSync("live", demo ? "Datos de ejemplo" : "En vivo · actualizado " + new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }));
+      setSync("live", demo ? "Datos de ejemplo" : "En vivo · actualizado " + new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) + " · " + plural(TASKS.length, "documento", "documentos"));
+      if (manual) { var sy = document.getElementById("sync"); sy.classList.add("flash"); setTimeout(function () { sy.classList.remove("flash"); }, 1600); }
       render();
     }).catch(function () {
       var n = document.getElementById("notice");
@@ -794,11 +960,11 @@
         '<a href="?demo=1">Ver con datos de ejemplo</a>.';
       setSync("err", "Sin conexión con la planilla");
       TASKS = []; render();
-    });
+    }).then(function () { loading = false; rb.disabled = false; rb.classList.remove("spin"); });
   }
-  document.getElementById("reload").addEventListener("click", load);
+  document.getElementById("reload").addEventListener("click", function () { load(true); });
   load();
-  if (!demo) setInterval(load, AUTO_REFRESH_MS);
+  if (!demo) setInterval(function () { load(false); }, AUTO_REFRESH_MS);
 })();
 </script>
 </body>
