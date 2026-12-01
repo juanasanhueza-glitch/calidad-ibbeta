@@ -125,7 +125,8 @@ window.dash = (function () {
   .ac .ok-t { color: var(--green); font-weight: 700; }
   .ac .d-bad { color: var(--red); font-weight: 700; }
   .ac .d-warn { color: color-mix(in srgb, var(--amber) 75%, var(--color-fg)); font-weight: 600; }
-  .ac .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); align-items: center; }
+  .ac .controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) 16px; align-items: center; }
+  .ac #f-resp { font: inherit; padding: 8px 10px; border: 1px solid var(--color-border-line); border-radius: 8px; background: var(--color-panel); color: var(--color-fg); max-width: 100%; }
   .ac .mail { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--cds-gap-md); }
   .ac .mcard { --c: var(--blue); border: 1px solid var(--color-border-line); border-left: 5px solid var(--c); border-radius: calc(var(--cds-radius) * 1.5); padding: var(--cds-pad-md) var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); background: var(--color-panel); min-width: 0; transition: transform .15s ease, box-shadow .15s ease; }
   .ac .mcard.hot { --c: var(--red); } .ac .mcard.mid { --c: var(--amber); }
@@ -185,6 +186,7 @@ window.dash = (function () {
       <option value="exc">Excipiente / materia prima</option>
       <option value="cod">Código</option>
       <option value="prod">Producto</option>
+      <option value="resp">Responsable</option>
     </select>
     <input id="b-texto" type="search" placeholder="Ej.: AC-21-26, ibuprofeno, 130114, Disilden…" aria-label="Texto a buscar" autocomplete="off">
     <span class="muted" id="b-cuenta"></span>
@@ -277,9 +279,9 @@ window.dash = (function () {
 <section class="sec" id="por-tipo">
   <p class="q">¿Cuáles son los avisos por tipo de cambio?</p>
   <h2>Avisos por tipo de cambio</h2>
-  <p class="muted">Según la columna "Tipo de cambio" de REG_AC. Elige un tipo para ver sus avisos. El número es el total de avisos (sin nulos ni rechazados).</p>
+  <p class="muted">Según la columna "Tipo de cambio" de REG_AC. Elige un tipo y/o un responsable para ver sus avisos. El número de cada botón respeta los filtros elegidos (sin nulos ni rechazados).</p>
   <div class="chips" data-draw="chips-tipo" data-source="por_tipo"></div>
-  <div class="controls"><label class="muted"><input type="checkbox" id="f-tipo-ab" checked> Solo abiertos (por emitir y en seguimiento)</label></div>
+  <div class="controls"><select id="f-resp" class="dash-select" aria-label="Responsable"><option value="">Todos los responsables</option></select><label class="muted"><input type="checkbox" id="f-tipo-ab" checked> Solo abiertos (por emitir y en seguimiento)</label><span class="muted" id="f-tipo-n"></span></div>
   <div class="tw">
     <table data-source="avisos_tipo" data-row-key="id">
       <thead><tr><th data-field="id">N° AC</th><th data-field="estado">Estado</th><th class="num" data-field="dias">Días</th><th data-field="area">Área</th><th data-field="responsable">Responsable</th><th data-field="descripcion">Descripción</th><th data-field="pendiente">Pendiente</th></tr></thead>
@@ -871,7 +873,8 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
     }
   });
 
-  window.acTipo = window.acTipo || {tipo: '', abiertos: true};
+  window.acTipo = window.acTipo || {tipo: '', abiertos: true, resp: ''};
+  const acResp = (r) => String(r.responsable || '').split('/')[0].trim() || 'Sin responsable';
   dash.calc('avisos_tipo', {
     title: 'Avisos del tipo elegido', inputs: ['reg'],
     fn: (reg) => reg.filter((r) => !NULO(r.estado)).map((r) => ({id: r.id, tipo: tipoDe(r), estado: r.estado, dias: (r.estado === 'Abierto' || r.estado === 'En Seguimiento') ? acDias(r.apertura) : null, area: r.area, responsable: r.responsable, descripcion: r.descripcion, pendiente: r.pendiente}))
@@ -940,14 +943,26 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
     const d = dash.data('por_tipo'); el.replaceChildren(); if (d.status !== 'ok') return;
     const mk = (tipo, label, n) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (window.acTipo.tipo === tipo ? ' on' : ''); b.append(label); if (n != null) { const s = document.createElement('b'); s.textContent = n; b.append(s); }
       b.addEventListener('click', () => { window.acTipo.tipo = tipo; dash.draw('chips-tipo'); dash.draw('tb-tipo'); }); el.appendChild(b); };
-    mk('', 'Todos', null);
-    for (const r of d.data) mk(r.tipo, r.tipo, r.total);
+    const f = window.acTipo, av = dash.data('avisos_tipo').data || [];
+    const base = av.filter((x) => (!f.resp || acResp(x) === f.resp) && (!f.abiertos || x.estado === 'Abierto' || x.estado === 'En Seguimiento'));
+    const cnt = new Map(); for (const x of base) cnt.set(x.tipo, (cnt.get(x.tipo) || 0) + 1);
+    mk('', 'Todos', base.length);
+    for (const r of d.data) { const n = cnt.get(r.tipo) || 0; if (n || r.tipo === f.tipo) mk(r.tipo, r.tipo, n); }
+    // lista de responsables
+    const sel = document.getElementById('f-resp');
+    const nombres = [...new Set(av.filter((x) => !f.abiertos || x.estado === 'Abierto' || x.estado === 'En Seguimiento').map(acResp))].sort((a, b) => a.localeCompare(b, 'es'));
+    if (f.resp && !nombres.includes(f.resp)) nombres.unshift(f.resp);
+    sel.replaceChildren(new Option('Todos los responsables', ''), ...nombres.map((n) => new Option(n, n)));
+    sel.value = f.resp;
   });
-  document.getElementById('f-tipo-ab').addEventListener('change', (e) => { window.acTipo.abiertos = e.target.checked; dash.draw('tb-tipo'); });
+  document.getElementById('f-resp').addEventListener('change', (e) => { window.acTipo.resp = e.target.value; dash.draw('chips-tipo'); dash.draw('tb-tipo'); });
+  document.getElementById('f-tipo-ab').addEventListener('change', (e) => { window.acTipo.abiertos = e.target.checked; dash.draw('chips-tipo'); dash.draw('tb-tipo'); });
   dash.draw('tb-tipo', (tb) => {
     const d = dash.data('avisos_tipo'); tb.replaceChildren(); if (d.status !== 'ok') return;
     const f = window.acTipo;
-    for (const r of d.data.filter((x) => (!f.tipo || x.tipo === f.tipo) && (!f.abiertos || x.estado === 'Abierto' || x.estado === 'En Seguimiento'))) {
+    const lista = d.data.filter((x) => (!f.tipo || x.tipo === f.tipo) && (!f.resp || acResp(x) === f.resp) && (!f.abiertos || x.estado === 'Abierto' || x.estado === 'En Seguimiento'));
+    document.getElementById('f-tipo-n').textContent = lista.length + ' aviso(s)';
+    for (const r of lista) {
       const tr = document.createElement('tr');
       acCell(tr, r.id, 'id');
       const te = acCell(tr, ''); const p = document.createElement('span'); p.className = 'pill ' + (r.estado === 'Abierto' ? 'bad' : r.estado === 'En Seguimiento' ? 'warn' : 'ok'); p.textContent = r.estado === 'Abierto' ? 'Por emitir' : r.estado; te.appendChild(p);
@@ -969,6 +984,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
     exc: (r) => [r.productos, r.codigo, r.descripcion, r.detalle],
     cod: (r) => [r.codigo, r.productos, r.detalle, r.descripcion],
     prod: (r) => [r.productos, r.descripcion, r.detalle],
+    resp: (r) => [r.responsable],
     todo: (r) => [r.id, r.descripcion, r.detalle, r.productos, r.codigo, r.api, r.equipo, r.motivo, r.tipo, r.area, r.responsable, r.pendiente]
   };
   const inp = document.getElementById('b-texto'), sel = document.getElementById('b-campo');
