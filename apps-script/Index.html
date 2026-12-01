@@ -1039,6 +1039,10 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   .inf-bar button.pri { background: #1F3864; color: #fff; }
   .inf { background: #fff; color: #1B2430; max-width: 1000px; margin: 0 auto; padding: 32px 36px; border-radius: 12px; box-shadow: 0 6px 24px -14px rgba(31,56,100,.5); font-size: 12.5px; line-height: 1.45; }
   .inf header { border-bottom: 3px solid #1F3864; padding-bottom: 12px; margin-bottom: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; align-items: flex-end; }
+  .inf header .logo { height: 44px; width: auto; flex: none; }
+  .inf header { display: block; }
+  .inf header .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; margin-bottom: 12px; }
+  .inf header .tit { flex: 1 1 100%; }
   .inf h1 { margin: 0; font-size: 22px; color: #1F3864; }
   .inf .sub { color: #5D6B7E; font-size: 12px; }
   .inf h2 { font-size: 14px; color: #1F3864; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
@@ -1088,7 +1092,9 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
   @media print {
     .inf { font-size: 10.5pt; width: auto; }
     .inf h2 { break-after: avoid; page-break-after: avoid; }
-    .inf .kpi, .inf .tcard, .inf table, .inf ul.claves, .inf header { break-inside: avoid; page-break-inside: avoid; }
+    .inf .kpi, .inf .tcard, .inf ul.claves, .inf header, .inf tr { break-inside: avoid; page-break-inside: avoid; }
+    .inf .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .inf .kpis:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .inf .tw2 { overflow: visible; }
     html, body { background: #fff !important; }
     .wrap { padding: 0 !important; max-width: none !important; }
@@ -1101,6 +1107,7 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
 </style>
 <script>
 (function () {
+  const AC_LOGO = ''; // en la versión implementada va el logo en base64 (no se publica en el repo)
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const esC = (r) => r.estado === 'Cerrado' || r.estado === 'RESUELTO/AB_RAP';
   const n = (x) => Number(x || 0).toLocaleString('es-CL');
@@ -1135,8 +1142,8 @@ setInterval(() => { if (!document.hidden) window.acActualizar(); }, 10 * 60 * 10
 
     const doc = document.getElementById('inf-doc'); doc.replaceChildren();
     doc.append(el('header', null,
-      el('div', null, el('h1', null, 'Informe de Gestión y Control de Cambios'), el('div', {class: 'sub'}, 'Aseguramiento de Calidad · PL-QA-002.01 · Procedimiento QA-002')),
-      el('div', {class: 'sub', style: 'text-align:right'}, el('b', null, 'Informe ' + MESES[hoy.getMonth()] + ' ' + anio), el('br'), 'Estado al ' + hoy.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'}))));
+      el('div', {class: 'top'}, AC_LOGO ? el('img', {class: 'logo', src: AC_LOGO, alt: 'Logo de la empresa'}) : el('span'), el('div', {class: 'sub', style: 'text-align:right'}, el('b', null, 'Informe ' + MESES[hoy.getMonth()] + ' ' + anio), el('br'), 'Estado al ' + hoy.toLocaleDateString('es-CL', {day: 'numeric', month: 'long', year: 'numeric'}))),
+      el('div', {class: 'tit'}, el('h1', null, 'Informe de Gestión y Control de Cambios'), el('div', {class: 'sub'}, 'Aseguramiento de Calidad · PL-QA-002.01 · Procedimiento QA-002'))));
 
     const kpi = (col, l, num, d) => el('div', {class: 'kpi', style: '--k:' + col}, el('div', {class: 'l'}, l), el('div', {class: 'n'}, num), el('div', {class: 'd'}, d));
     doc.append(el('h2', null, 'Resumen'), el('div', {class: 'kpis'},
