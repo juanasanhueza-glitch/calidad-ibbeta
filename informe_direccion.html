@@ -417,7 +417,7 @@ function limpiarTexto(t){
     .replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
 }
 function render(anio){
-  const auds = AUD.filter(a => (a.fecha||'').slice(0,4) === anio);
+  const auds = AUD.filter(a => (a.fecha||'').slice(0,4) === anio && !/prueba/i.test((a.codigoReporte||'')+' '+(a.areaManual||'')));
   const audById = Object.fromEntries(auds.map(a=>[a.id, a]));
   const hal = HAL.filter(f => audById[f.auditId]).map(f => {
     const a = audById[f.auditId];
@@ -427,7 +427,7 @@ function render(anio){
 
   const prog = PROGRAMA[anio] || [];
   const filasProg = prog.map(p => {
-    const a = auds.find(x => p.m.test(x.areaManual||''));
+    const a = p.nota ? null : auds.find(x => p.m.test(x.areaManual||''));
     let estado, color;
     if(p.nota && !a){ estado = p.nota; color = 'var(--text-muted)'; }
     else if(!a){ estado = 'Pendiente'; color = 'var(--st-warning)'; }
