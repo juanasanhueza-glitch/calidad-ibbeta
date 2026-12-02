@@ -133,6 +133,17 @@
   .empty-state, .error-state { text-align:center; padding: 40px 20px; color: var(--text-soft); font-size: 14px; }
   .error-state { color: var(--red); }
   .loading { text-align:center; padding: 40px; color: var(--text-soft); }
+
+  /* Íconos de ayuda ⓘ: muestran una explicación al pasar el mouse o tocar */
+  .info { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border-radius:50%; border:1.5px solid #1f6f8b; color:#1f6f8b; font:700 11px/1 Georgia,serif; font-style:italic; cursor:help; position:relative; vertical-align:middle; background:#fff; user-select:none; }
+  .info:hover, .info:focus { background:#1f6f8b; color:#fff; outline:none; }
+  .info::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); width:280px; max-width:80vw; padding:9px 11px; border-radius:7px; background:#1b2a41; color:#fff; font:400 12.5px/1.45 Arial,sans-serif; font-style:normal; text-align:left; white-space:pre-line; box-shadow:0 4px 14px rgba(0,0,0,.25); opacity:0; visibility:hidden; transition:opacity .15s; z-index:50; pointer-events:none; }
+  .info:hover::after, .info:focus::after { opacity:1; visibility:visible; }
+  .info.izq::after { left:0; transform:none; }
+  .info.der::after { left:auto; right:0; transform:none; }
+  .btn-manual { display:inline-block; margin-top:8px; padding:5px 11px; border-radius:6px; background:rgba(255,255,255,.14); color:#fff; font-size:12.5px; text-decoration:none; border:1px solid rgba(255,255,255,.35); }
+  .btn-manual:hover { background:rgba(255,255,255,.25); }
+  @media print { .info, .btn-manual { display:none !important; } }
 </style>
 </head>
 <body>
@@ -140,6 +151,7 @@
 <header>
   <h1>🔎 IBBeta · Respuesta a Hallazgos de Auditoría Interna</h1>
   <div class="sub">Instituto Bioquímico Beta S.A. — Complete el plan de acción para los hallazgos de su área</div>
+  <a class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
 </header>
 
 <div class="wrap" id="app">
@@ -195,7 +207,7 @@ function analisisCausaHtml(f, audit){
     : `<span style="color:var(--amber); font-weight:600;">Borrador guardado el ${esc(fmtFechaDMY(a.fecha))}</span>`;
   return `<div class="field" style="background:var(--teal-light); border:1px solid #c5e0dc; border-radius:8px; padding:10px 12px;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <div><div style="font-weight:700; color:var(--navy); font-size:13.5px;">🔎 Análisis de causa raíz (6M + 5 Por qué)</div><div style="font-size:12.5px; margin-top:2px;">${estado}</div></div>
+      <div><div style="font-weight:700; color:var(--navy); font-size:13.5px;">🔎 Análisis de causa raíz (6M + 5 Por qué)<span class="info izq" tabindex="0" data-tip="Paso recomendado antes de escribir la causa raíz. Se abre en otra pestaña: revise las 6M, haga los 5 Por qué y pulse «Llevar al hallazgo». La causa y el plan se copian aquí solos. Obligatorio para NC Crítico y NC Mayor.">i</span></div><div style="font-size:12.5px; margin-top:2px;">${estado}</div></div>
       <a class="btn" href="${url}" target="_blank" rel="opener" style="text-decoration:none; white-space:nowrap;">${a ? 'Abrir análisis' : 'Analizar causa'}</a>
     </div>
     <div style="font-size:12px; color:var(--text-soft); margin-top:6px;">Al terminar el análisis, use «Llevar al hallazgo»: la causa raíz y el plan de acción se completan aquí automáticamente. Luego pulse 🔄 Actualizar.</div>
@@ -277,7 +289,7 @@ function preguntaChecklistParaAuditado(f){
 function renderLookup(prefill, errorMsg){
   app.innerHTML = `
     <div class="lookup-card">
-      <label for="codigo-input">Código de la auditoría</label>
+      <label for="codigo-input">Código de la auditoría<span class="info izq" tabindex="0" data-tip="Está en el correo con el que Calidad le envió el reporte (ej. AUD-GP 01-26). Si entró con el enlace del correo, ya viene escrito.">i</span></label>
       <input type="text" id="codigo-input" placeholder="Ej: AUD-BB 01-26" value="${esc(prefill||'')}">
       ${errorMsg ? `<div class="error-state" style="padding:0 0 12px 0;">${esc(errorMsg)}</div>` : ''}
       <button class="btn" id="buscar-btn">Buscar hallazgos</button>
@@ -329,7 +341,7 @@ function renderFindings(audit, findings){
         <div class="meta">Código: <b>${esc(codigo)}</b> ${fecha ? ' · Fecha auditoría: ' + esc(fecha) : ''}</div>
       </div>
       <div class="id-card">
-        <label for="id-nombre">Antes de comenzar, indique quién completa este formulario</label>
+        <label for="id-nombre">Antes de comenzar, indique quién completa este formulario<span class="info izq" tabindex="0" data-tip="Su nombre y cargo quedan registrados junto a la respuesta, para saber quién la completó y con quién coordinar.">i</span></label>
         <input type="text" id="id-nombre" placeholder="Nombre completo">
         <input type="text" id="id-cargo" placeholder="Cargo / área">
         <button class="btn" id="id-continuar">Continuar</button>
@@ -425,20 +437,23 @@ function renderFindings(audit, findings){
       ${observacionesCalidadHtml(f)}
       ${analisisCausaHtml(f, audit)}
       <div class="field">
-        <label>Causa raíz</label>
+        <label>Causa raíz<span class="info izq" tabindex="0" data-tip="Por qué ocurrió, no qué ocurrió. Debe explicar la falla del proceso (procedimiento, control, responsable, capacitación) que permitió el hallazgo.
+No sirve: «no se firmó el registro».
+Sí sirve: «el SOP no define quién revisa el registro antes de archivarlo».">i</span></label>
         <textarea class="f-causaRaiz" placeholder="¿Cuál fue la causa que originó este hallazgo?">${esc(f.causaRaiz)}</textarea>
       </div>
       <div class="field">
-        <label>Acción correctiva / preventiva</label>
+        <label>Acción correctiva / preventiva<span class="info izq" tabindex="0" data-tip="Qué hará para que no vuelva a pasar. Debe atacar la causa raíz y poder verificarse (un SOP actualizado, un registro nuevo, una capacitación con lista de asistencia).
+Evite acciones genéricas como «se reforzará» o «se tendrá más cuidado».">i</span></label>
         <textarea class="f-accion" placeholder="Describa las acciones concretas a implementar">${esc(f.accion)}</textarea>
       </div>
       <div class="row2">
         <div class="field">
-          <label>Responsable</label>
+          <label>Responsable<span class="info izq" tabindex="0" data-tip="Una sola persona, con nombre completo y cargo, que se compromete a cumplir la acción. Si hay varias acciones con distintos responsables, use el análisis de causa raíz.">i</span></label>
           <input type="text" class="f-responsable" value="${esc(f.responsable)}" placeholder="Nombre y cargo">
         </div>
         <div class="field">
-          <label>Fecha compromiso</label>
+          <label>Fecha compromiso<span class="info der" tabindex="0" data-tip="Fecha realista en que la acción estará cumplida y con evidencia para enviar a Calidad. Si después necesita más plazo, avise a Calidad antes de que venza.">i</span></label>
           <input type="date" class="f-fechaCompromiso" value="${esc(f.fechaCompromiso)}">
         </div>
       </div>

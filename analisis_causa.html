@@ -94,12 +94,24 @@
     .doc tr { break-inside:avoid; }
     .doc h3 { break-after:avoid; }
   }
+
+  /* Íconos de ayuda ⓘ: muestran una explicación al pasar el mouse o tocar */
+  .info { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-left:6px; border-radius:50%; border:1.5px solid #1f6f8b; color:#1f6f8b; font:700 11px/1 Georgia,serif; font-style:italic; cursor:help; position:relative; vertical-align:middle; background:#fff; user-select:none; }
+  .info:hover, .info:focus { background:#1f6f8b; color:#fff; outline:none; }
+  .info::after { content:attr(data-tip); position:absolute; left:50%; bottom:calc(100% + 8px); transform:translateX(-50%); width:280px; max-width:80vw; padding:9px 11px; border-radius:7px; background:#1b2a41; color:#fff; font:400 12.5px/1.45 Arial,sans-serif; font-style:normal; text-align:left; white-space:pre-line; box-shadow:0 4px 14px rgba(0,0,0,.25); opacity:0; visibility:hidden; transition:opacity .15s; z-index:50; pointer-events:none; }
+  .info:hover::after, .info:focus::after { opacity:1; visibility:visible; }
+  .info.izq::after { left:0; transform:none; }
+  .info.der::after { left:auto; right:0; transform:none; }
+  .btn-manual { display:inline-block; margin-top:8px; padding:5px 11px; border-radius:6px; background:rgba(255,255,255,.14); color:#fff; font-size:12.5px; text-decoration:none; border:1px solid rgba(255,255,255,.35); }
+  .btn-manual:hover { background:rgba(255,255,255,.25); }
+  @media print { .info, .btn-manual { display:none !important; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Análisis de Causa Raíz</h1>
   <div class="sub">Herramientas 6M (Ishikawa) y 5 Por qué · Instituto Bioquímico Beta S.A.</div>
+  <a class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
 </header>
 <div class="wrap" id="app"><div class="card">Cargando hallazgo…</div></div>
 <div class="wrap" id="reporte"></div>
@@ -216,7 +228,8 @@ function render(){
     </div>
 
     <div class="card">
-      <h2>1. Análisis 6M (Ishikawa)</h2>
+      <h2>1. Análisis 6M (Ishikawa)<span class="info izq" tabindex="0" data-tip="Las 6M son seis lugares donde buscar la causa: Mano de obra (personas), Método (procedimientos), Máquina (equipos), Material, Medición y Medio ambiente.
+Marque solo las que influyeron y escriba en una frase lo que vio. Lo normal es que apliquen 1 a 3.">i</span></h2>
       <p class="ayuda">Revise cada factor y marque los que contribuyeron al hallazgo. Describa brevemente lo que observó en cada uno.</p>
       <div class="grid6">
         ${SEIS_M.map(m => `
@@ -229,7 +242,8 @@ function render(){
     </div>
 
     <div class="card">
-      <h2>2. Análisis 5 Por qué</h2>
+      <h2>2. Análisis 5 Por qué<span class="info izq" tabindex="0" data-tip="Pregunte «¿por qué?» a partir del hallazgo y vuelva a preguntar sobre cada respuesta. No siempre se necesitan cinco.
+Deténgase cuando llegue a algo del sistema que pueda corregir (un procedimiento, un control, una responsabilidad no definida), no a una persona.">i</span></h2>
       <p class="ayuda">Parta del hallazgo y pregunte «¿por qué ocurrió?». Cada respuesta es la base de la siguiente pregunta. Deténgase cuando llegue a una causa del sistema sobre la que se pueda actuar (un procedimiento, un control, un recurso). Si la respuesta es «error humano» o «falta de capacitación», siga preguntando por qué. Puede abrir hasta 3 cadenas, una por cada «M» relevante.</p>
       ${A.cadenas.map((c,ci) => `
         <div class="cadena">
@@ -246,7 +260,7 @@ function render(){
     </div>
 
     <div class="card">
-      <h2>3. Causa raíz</h2>
+      <h2>3. Causa raíz<span class="info izq" tabindex="0" data-tip="Normalmente es el último «por qué» de la cadena principal. Clasifíquela en la M que corresponde.">i</span></h2>
       <p class="ayuda">Normalmente corresponde al último «por qué» de la cadena principal. Debe explicar la falla de proceso, rutina, coordinación o control que permitió el desvío; no repetir el hallazgo ni describir solo el síntoma (ej. «falta revisar»).</p>
       ${!SOLO_VER ? `<button class="btn sec peq no-print" id="usar-ultimo">Usar el último «por qué» de la cadena 1</button>`:''}
       <textarea id="causa" ${ro} style="margin-top:8px; min-height:70px;">${esc(A.causaRaiz)}</textarea>
@@ -255,7 +269,10 @@ function render(){
     </div>
 
     <div class="card">
-      <h2>4. Plan de acción (CAPA)</h2>
+      <h2>4. Plan de acción (CAPA)<span class="info izq" tabindex="0" data-tip="Corrección: arregla hoy el caso puntual.
+Acción correctiva: elimina la causa raíz para que no se repita.
+Acción preventiva: evita que pase en otro proceso o área.
+Cada acción con una sola persona responsable y una fecha. Al cumplirla, cambie el estado a «Implementada» y anote la evidencia.">i</span></h2>
       <p class="ayuda"><b>Corrección inmediata:</b> resuelve hoy el desvío puntual detectado (ej. rotular, completar el registro, actualizar el SOP vencido). <b>Acción correctiva:</b> elimina la causa raíz (ej. definir responsable, flujo o control en el procedimiento). <b>Acción preventiva:</b> barrera permanente para que no vuelva a ocurrir, aquí o en otras áreas (ej. revisión mensual de un panel, indicador, bloqueo). Cada acción debe tener un responsable directo y una fecha realista y vigente. Al cumplirla, cambie su estado a «Implementada» y adjunte la evidencia en el portal.</p>
       ${A.plan.map((p,i) => `
         <div class="fila-plan">
@@ -274,7 +291,7 @@ function render(){
     </div>
 
     <div class="card">
-      <h2>5. Participantes del análisis</h2>
+      <h2>5. Participantes del análisis<span class="info izq" tabindex="0" data-tip="Quienes participaron en el análisis (idealmente quienes hacen el proceso a diario). Queda como respaldo de que el análisis se hizo en equipo.">i</span></h2>
       <p class="ayuda">El análisis de causa se hace en equipo: incluya a quienes conocen el proceso.</p>
       ${A.participantes.map((p,i) => `
         <div class="fila-part">
@@ -287,7 +304,7 @@ function render(){
       <input type="date" id="fecha" value="${esc(A.fecha)}" ${ro} style="max-width:200px;">
     </div>
 
-    ${!SOLO_VER ? `<div class="card no-print"><h2>Revisión antes de llevar al hallazgo</h2><ul class="avisos" id="avisos"></ul></div>` : ''}
+    ${!SOLO_VER ? `<div class="card no-print"><h2>Revisión antes de llevar al hallazgo<span class="info izq" tabindex="0" data-tip="La app revisa sola si falta algo (causa, responsable, fecha). Corrija los avisos y luego pulse «Llevar al hallazgo». Puede guardar como borrador y seguir otro día.">i</span></h2><ul class="avisos" id="avisos"></ul></div>` : ''}
     <div id="resultado"></div>
   `;
   let barra = document.getElementById('barra');
