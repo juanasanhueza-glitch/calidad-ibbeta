@@ -151,7 +151,16 @@
 <header>
   <h1>🔎 IBBeta · Respuesta a Hallazgos de Auditoría Interna</h1>
   <div class="sub">Instituto Bioquímico Beta S.A. — Complete el plan de acción para los hallazgos de su área</div>
-  <a class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
+  <a id="btn-manual" class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
+<script>
+// Manual según área: los reportes de Control de Calidad (AUD-CC) abren el manual con ejemplos de laboratorio.
+function setManualPorCodigo(codigo){
+  var a = document.getElementById('btn-manual'); if(!a) return;
+  var cc = /^AUD-?CC/i.test(String(codigo||'').replace(/\s+/g,'').trim());
+  a.href = cc ? 'Manual_respuesta_hallazgos_auditoria_CC.pdf' : 'Manual_respuesta_hallazgos_auditoria.pdf';
+}
+setManualPorCodigo(new URLSearchParams(location.search).get('codigo'));
+</script>
 </header>
 
 <div class="wrap" id="app">
@@ -309,6 +318,7 @@ function renderLookup(prefill, errorMsg){
 }
 
 async function loadPortal(codigo){
+  setManualPorCodigo(codigo);
   app.innerHTML = '<div class="loading">Buscando auditoría…</div>';
   let audit;
   try{

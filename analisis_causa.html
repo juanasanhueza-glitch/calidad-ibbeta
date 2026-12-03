@@ -111,7 +111,16 @@
 <header>
   <h1>Análisis de Causa Raíz</h1>
   <div class="sub">Herramientas 6M (Ishikawa) y 5 Por qué · Instituto Bioquímico Beta S.A.</div>
-  <a class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
+  <a id="btn-manual" class="btn-manual" href="Manual_respuesta_hallazgos_auditoria.pdf" target="_blank" rel="noopener">📘 Manual: cómo responder un hallazgo</a>
+<script>
+// Manual según área: los reportes de Control de Calidad (AUD-CC) abren el manual con ejemplos de laboratorio.
+function setManualPorCodigo(codigo){
+  var a = document.getElementById('btn-manual'); if(!a) return;
+  var cc = /^AUD-?CC/i.test(String(codigo||'').replace(/\s+/g,'').trim());
+  a.href = cc ? 'Manual_respuesta_hallazgos_auditoria_CC.pdf' : 'Manual_respuesta_hallazgos_auditoria.pdf';
+}
+setManualPorCodigo(new URLSearchParams(location.search).get('codigo'));
+</script>
 </header>
 <div class="wrap" id="app"><div class="card">Cargando hallazgo…</div></div>
 <div class="wrap" id="reporte"></div>
