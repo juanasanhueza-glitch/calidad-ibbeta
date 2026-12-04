@@ -1155,42 +1155,54 @@
     function today() { return fmt(new Date()); }
     var SUB_GMP = "Esto registra el avance en el panel. La revisión y firma formales se hacen en el documento.";
 
+    var STORE_WHO = "valQuienRegistra";
+    function lastWho() { try { return localStorage.getItem(STORE_WHO) || ""; } catch (e) { return ""; } }
+    function saveWho(n) { try { localStorage.setItem(STORE_WHO, n); } catch (e) {} }
+
     function run(act, t, button) {
       var name = esc(t.waiting), docTxt = "<b>" + esc(t.id) + "</b> · " + esc(t.doc);
-      var p;
-      if (act === "revisado") {
-        p = equipo().then(function (eq) {
+      return equipo().then(function (eq) {
+        if (t.waiting && eq.indexOf(t.waiting) < 0) eq = eq.concat([t.waiting]);
+        // Quién presiona el botón: se recuerda en este navegador; la primera vez se propone quien tiene el documento
+        var quien = { type: "select", name: "por", label: "¿Quién registra?", options: eq, value: lastWho() || t.waiting,
+          hint: "Queda en el Historial a nombre de esta persona. Se recuerda en este navegador.", required: "Elige quién registra." };
+        if (act === "revisado") {
           return dialog({ title: "✅ Marcar como revisado", ok: "Revisado",
-            sub: docTxt + "<br>Revisa: <b>" + name + "</b>. " + SUB_GMP,
-            fields: [{ type: "select", name: "persona", label: "Pasa a aprobación de", options: eq, value: t.apr, required: "Elige quién aprueba." }] });
-        }).then(function (r) { return r && { send: { action: "revisado", persona: r.persona }, set: { apr: r.persona, fapr: today() }, msg: t.id + " revisado. Pasa a aprobación de " + r.persona + "." }; });
-      } else if (act === "aprobado") {
-        p = dialog({ title: "✅ Marcar como aprobado", ok: "Aprobado", sub: docTxt + "<br>Aprueba: <b>" + name + "</b>. El documento queda cerrado. " + SUB_GMP })
-          .then(function (r) { return r && { send: { action: "aprobado" }, set: { fcierre: today() }, msg: t.id + " aprobado y cerrado." }; });
-      } else if (act === "devolver") {
-        p = dialog({ title: "↩ Devolver con observaciones", ok: "Devolver",
-          sub: docTxt + "<br>Vuelve a <b>" + esc(t.resp) + "</b> para corregir.",
-          fields: [{ type: "textarea", name: "obs", label: "Observación breve", max: 300, placeholder: "Ej.: Corregir criterios de aceptación (ver comentarios en el documento).",
-            hint: "Deja el detalle como comentarios dentro del documento.", required: "Escribe una observación breve." }] })
-          .then(function (r) {
-            if (!r) return null;
-            var set = { fobs: today(), freent: "", ultobs: today() + " · " + t.waiting + ": " + r.obs };
-            if (t.kind === "apr") set.fapr = "";
-            return { send: { action: "devolver", obs: r.obs }, set: set, msg: t.id + " devuelto a " + first(t.resp) + " con observaciones." };
-          });
-      } else if (act === "reentregar") {
-        p = dialog({ title: "Reentregar corregido", ok: "Reentregar", sub: docTxt + "<br>Vuelve a revisión de <b>" + esc(t.rev || "—") + "</b>." })
-          .then(function (r) { return r && { send: { action: "reentregar" }, set: { freent: today() }, msg: t.id + " reentregado a " + first(t.rev) + "." }; });
-      } else if (act === "entregar") {
-        p = equipo().then(function (eq) {
+            sub: docTxt + "<br>Revisión a cargo de <b>" + name + "</b>. " + SUB_GMP,
+            fields: [quien, { type: "select", name: "persona", label: "Pasa a aprobación de", options: eq, value: t.apr, required: "Elige quién aprueba." }] })
+            .then(function (r) { return r && { r: r, send: { action: "revisado", persona: r.persona }, set: { apr: r.persona, fapr: today() }, msg: t.id + " revisado. Pasa a aprobación de " + r.persona + "." }; });
+        }
+        if (act === "aprobado") {
+          return dialog({ title: "✅ Marcar como aprobado", ok: "Aprobado", sub: docTxt + "<br>Aprobación a cargo de <b>" + name + "</b>. El documento queda cerrado. " + SUB_GMP, fields: [quien] })
+            .then(function (r) { return r && { r: r, send: { action: "aprobado" }, set: { fcierre: today() }, msg: t.id + " aprobado y cerrado." }; });
+        }
+        if (act === "devolver") {
+          return dialog({ title: "↩ Devolver con observaciones", ok: "Devolver",
+            sub: docTxt + "<br>Vuelve a <b>" + esc(t.resp) + "</b> para corregir.",
+            fields: [quien, { type: "textarea", name: "obs", label: "Observación breve", max: 300, placeholder: "Ej.: Corregir criterios de aceptación (ver comentarios en el documento).",
+              hint: "Deja el detalle como comentarios dentro del documento.", required: "Escribe una observación breve." }] })
+            .then(function (r) {
+              if (!r) return null;
+              var set = { fobs: today(), freent: "", ultobs: today() + " · " + r.por + ": " + r.obs };
+              if (t.kind === "apr") set.fapr = "";
+              return { r: r, send: { action: "devolver", obs: r.obs }, set: set, msg: t.id + " devuelto a " + first(t.resp) + " con observaciones." };
+            });
+        }
+        if (act === "reentregar") {
+          return dialog({ title: "Reentregar corregido", ok: "Reentregar", sub: docTxt + "<br>Vuelve a revisión de <b>" + esc(t.rev || "—") + "</b>.", fields: [quien] })
+            .then(function (r) { return r && { r: r, send: { action: "reentregar" }, set: { freent: today() }, msg: t.id + " reentregado a " + first(t.rev) + "." }; });
+        }
+        if (act === "entregar") {
           return dialog({ title: "Entregar a revisión", ok: "Entregar", sub: docTxt,
-            fields: [{ type: "select", name: "persona", label: "Entregar a", options: eq, value: t.rev, required: "Elige quién revisa." }] });
-        }).then(function (r) { return r && { send: { action: "entregar", persona: r.persona }, set: { rev: r.persona, frev: today() }, msg: t.id + " entregado a revisión de " + r.persona + "." }; });
-      }
-      return p.then(function (plan) {
+            fields: [quien, { type: "select", name: "persona", label: "Entregar a", options: eq, value: t.rev, required: "Elige quién revisa." }] })
+            .then(function (r) { return r && { r: r, send: { action: "entregar", persona: r.persona }, set: { rev: r.persona, frev: today() }, msg: t.id + " entregado a revisión de " + r.persona + "." }; });
+        }
+        return null;
+      }).then(function (plan) {
         if (!plan) return;
         busy = true; if (button) button.disabled = true;
-        var data = plan.send; data.id = t.id; data.etapa = t.kind === "rev" ? "rev" : t.kind === "apr" ? "apr" : t.etapa === "Corrigiendo" ? "fix" : "entregar"; data.por = t.waiting;
+        saveWho(plan.r.por);
+        var data = plan.send; data.id = t.id; data.etapa = t.kind === "rev" ? "rev" : t.kind === "apr" ? "apr" : t.etapa === "Corrigiendo" ? "fix" : "entregar"; data.por = plan.r.por;
         return call(data).then(function (res) {
           var prev = pend[t.id] && Date.now() - pend[t.id].at < PEND_MS ? pend[t.id].set : {};
           pend[t.id] = { at: Date.now(), set: Object.assign({}, prev, plan.set) }; savePend();
