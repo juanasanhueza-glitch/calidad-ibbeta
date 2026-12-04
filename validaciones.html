@@ -241,6 +241,35 @@
   .btn-report:hover { background: var(--surface); }
   .sync.flash { color: var(--good); font-weight: 600; }
 
+  /* ===== Revisión desde el panel (enlace + botones) ===== */
+  .item .t a.doc-link { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--accent-soft-line); }
+  .item .t a.doc-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
+  .item .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--line); }
+  .act { font: inherit; font-size: 12px; font-weight: 600; border-radius: 8px; padding: 5px 11px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; text-decoration: none; line-height: 1.3; }
+  .act:hover { border-color: var(--accent-soft-line); color: var(--accent); }
+  .act.open { background: var(--accent-soft); border-color: var(--accent-soft-line); color: var(--accent); }
+  .act.ok { background: var(--good-soft); border-color: transparent; color: var(--good); }
+  .act.ok:hover { border-color: var(--good); }
+  .act.back { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+  .act.back:hover { border-color: var(--warn); }
+  .act:disabled { opacity: .6; cursor: progress; }
+  .acts .nolink { font-size: 11.5px; color: var(--muted); }
+  .acts .obs-last { flex-basis: 100%; font-size: 12px; color: var(--fix); background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; margin: 0 0 2px; }
+  .acts .obs-last b { font-weight: 600; }
+  .val-ov { position: fixed; inset: 0; background: rgba(20,19,15,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .val-dlg { background: var(--surface); color: var(--ink); border-radius: 14px; box-shadow: var(--shadow); width: min(440px, 100%); padding: 18px 20px; border: 1px solid var(--line); }
+  .val-dlg h3 { margin: 0 0 4px; font-size: 16px; }
+  .val-dlg .sub { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-soft); }
+  .val-dlg label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-soft); margin: 10px 0 4px; }
+  .val-dlg input, .val-dlg select, .val-dlg textarea { width: 100%; font: inherit; font-size: 13.5px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--ink); }
+  .val-dlg textarea { min-height: 84px; resize: vertical; }
+  .val-dlg .hint { font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
+  .val-dlg .err { color: var(--bad); font-size: 12.5px; margin: 8px 0 0; }
+  .val-dlg .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .val-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 500; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: .25s; z-index: 60; max-width: calc(100% - 32px); pointer-events: none; }
+  .val-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .val-toast.err { background: var(--bad); color: #fff; }
+
   /* ===== Informe ejecutivo (solo impresión) ===== */
   #informe { display: none; }
   @media print {
@@ -427,7 +456,7 @@
   var HOT = 10, WARM = 5; // días esperando: rojo / ámbar
 
   // Columnas de la pestaña Registro (base 0)
-  var C = { id:0, doc:1, tipo:2, cod:3, ed:4, resp:5, prio:6, freg:7, fcomp:8, fejec:9, rev:10, frev:11, fobs:12, freent:13, apr:14, fapr:15, fcierre:16, obs:17 };
+  var C = { id:0, doc:1, tipo:2, cod:3, ed:4, resp:5, prio:6, freg:7, fcomp:8, fejec:9, rev:10, frev:11, fobs:12, freent:13, apr:14, fapr:15, fcierre:16, obs:17, link:22, ultobs:23 };
 
   var demo = /[?&]demo=1\b/.test(location.search);
 
@@ -437,7 +466,7 @@
     id: /^id$/, doc: /^documento/, tipo: /^tipo/, cod: /^codigo/, ed: /^edicion/, resp: /^responsable/, prio: /^prioridad/,
     freg: /^fecha registro/, fcomp: /^fecha compromiso/, fejec: /^fecha ejecutado/, rev: /^entregado a .*revision/,
     frev: /^fecha entrega a revision/, fobs: /^fecha devuelto/, freent: /^fecha reentrega/, apr: /^entregado a .*aprobacion/,
-    fapr: /^fecha entrega a aprobacion/, fcierre: /^fecha aprobado/, obs: /^observaciones/
+    fapr: /^fecha entrega a aprobacion/, fcierre: /^fecha aprobado/, obs: /^observaciones/, link: /^enlace/, ultobs: /^ultima observacion/
   };
   function mapColumns(header) {
     var h = header.map(norm), found = {};
@@ -452,7 +481,8 @@
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function demoRows() {
     var R = function (id, doc, tipo, cod, resp, prio, reg, comp, ejec, rev, frev, fobs, freent, apr, fapr, fcie) {
-      return [id, doc, tipo, cod, "Ed.01", resp, prio, reg, comp, ejec, rev, frev, fobs, freent, apr, fapr, fcie, ""];
+      var link = (frev || ejec) ? "https://drive.google.com/drive/folders/1FkK2yNeAa1oA7JgQFLrQsBukkXVBHCvo" : "";
+      return [id, doc, tipo, cod, "Ed.01", resp, prio, reg, comp, ejec, rev, frev, fobs, freent, apr, fapr, fcie, "", "", "", "", "", link, fobs && !freent ? fobs + " · " + J + ": Corregir tabla de criterios de aceptación (pág. 4)" : ""];
     };
     var J = "Joscelyn Bazaes", N = "Janneth Biloune", S = "Susana Carreño", A = "Ana Obreque", L = "Lidia Rivero", D = "Davis Martínez Muñoz";
     return [
@@ -509,7 +539,8 @@
       id: g("id"), doc: g("doc"), tipo: g("tipo"), cod: g("cod"), ed: g("ed"), resp: g("resp"), prio: g("prio"),
       freg: parseDate(g("freg")), fcomp: parseDate(g("fcomp")), fejec: parseDate(g("fejec")),
       rev: g("rev"), frev: parseDate(g("frev")), fobs: parseDate(g("fobs")), freent: parseDate(g("freent")),
-      apr: g("apr"), fapr: parseDate(g("fapr")), fcierre: parseDate(g("fcierre")), obs: g("obs")
+      apr: g("apr"), fapr: parseDate(g("fapr")), fcierre: parseDate(g("fcierre")), obs: g("obs"),
+      link: /^https?:\/\//i.test(g("link")) ? g("link") : "", ultobs: g("ultobs")
     };
     // Etapa y quién la tiene (misma regla que la planilla)
     if (t.fcierre) { t.etapa = "Cerrada"; t.waiting = ""; t.since = t.fcierre; }
@@ -677,9 +708,10 @@
     });
   }
 
-  function itemHTML(t, right, meta) {
-    return '<div class="item"><p class="t">' + (t._done ? '<span class="done-ic">' + CHECK + "</span>" : "") + '<span class="id">' + esc(t.id) + "</span>" + esc(t.doc) + "</p>" +
-      '<p class="m">' + meta + "</p>" + '<div class="r">' + right + "</div></div>";
+  function itemHTML(t, right, meta, extra) {
+    var title = t.link ? '<a class="doc-link" href="' + esc(t.link) + '" target="_blank" rel="noopener" title="Abrir documento">' + esc(t.doc) + "</a>" : esc(t.doc);
+    return '<div class="item"><p class="t">' + (t._done ? '<span class="done-ic">' + CHECK + "</span>" : "") + '<span class="id">' + esc(t.id) + "</span>" + title + "</p>" +
+      '<p class="m">' + meta + "</p>" + '<div class="r">' + right + "</div>" + (extra || "") + "</div>";
   }
   function metaBase(t) {
     var parts = [];
@@ -803,7 +835,7 @@
       var right = '<span class="pill ' + t.kind + '">' + kindLabel(t) + "</span>" +
         waitBadge(t);
       var meta = metaBase(t) + '<span class="sep">·</span>desde ' + fmt(t.since);
-      return itemHTML(t, right, meta);
+      return itemHTML(t, right, meta, VAL.actionsHTML(t));
     }).join("");
   }
 
@@ -970,6 +1002,221 @@
   }
   document.getElementById("print-report").addEventListener("click", printReport);
 
+  // ===== Revisión desde el panel: enlace al documento + botones que escriben en la planilla =====
+  // Los botones llaman al Apps Script "Revisión Validaciones" (planilla › Extensiones › Apps Script).
+  var VAL = (function () {
+    // Pega aquí el enlace /exec de la implementación del Apps Script.
+    var VAL_API_URL = "https://script.google.com/macros/s/AKfycbx7i7gUsn7RndnbbzetW1-Il2mGLAKpMxfc85la5syPHTUqUJOa2V8VN-rOkQXTwQbDHA/exec";
+    var STORE_KEY = "valClaveEquipo", STORE_PEND = "valPendientes";
+    var PEND_MS = 15 * 60 * 1000; // el CSV publicado puede tardar ~5 min: se muestra el cambio mientras tanto
+    var memKey = "", equipoCache = null, busy = false;
+
+    function configured() { return /^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(VAL_API_URL); }
+    function getKey() { try { return localStorage.getItem(STORE_KEY) || memKey; } catch (e) { return memKey; } }
+    function setKey(k) { memKey = k; try { localStorage.setItem(STORE_KEY, k); } catch (e) {} }
+    function clearKey() { memKey = ""; try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+
+    // --- Cambios recién guardados (para que no "vuelvan atrás" mientras Google actualiza el CSV) ---
+    var pend = {};
+    try { pend = JSON.parse(localStorage.getItem(STORE_PEND) || "{}") || {}; } catch (e) { pend = {}; }
+    function savePend() { try { localStorage.setItem(STORE_PEND, JSON.stringify(pend)); } catch (e) {} }
+    function applyPending(c) {
+      var id = (c[C.id] || "").trim(), p = pend[id];
+      if (!p) return c;
+      if (Date.now() - p.at > PEND_MS) { delete pend[id]; savePend(); return c; }
+      var same = Object.keys(p.set).every(function (k) { return C[k] == null || (c[C[k]] || "").trim() === p.set[k]; });
+      if (same) { delete pend[id]; savePend(); return c; } // la planilla ya lo refleja
+      var r = c.slice();
+      Object.keys(p.set).forEach(function (k) { if (C[k] != null) { while (r.length <= C[k]) r.push(""); r[C[k]] = p.set[k]; } });
+      return r;
+    }
+
+    // --- Mensajes y diálogos ---
+    var toastEl, toastTimer;
+    function toast(msg, isErr) {
+      if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "val-toast"; toastEl.setAttribute("role", "status"); toastEl.setAttribute("aria-live", "polite"); document.body.appendChild(toastEl); }
+      toastEl.textContent = msg; toastEl.classList.toggle("err", !!isErr); toastEl.classList.add("show");
+      clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, isErr ? 5500 : 3800);
+    }
+    // fields: [{ type: "select"|"textarea"|"password", name, label, options, value, hint, max }]
+    function dialog(opts) {
+      return new Promise(function (resolve) {
+        var ov = document.createElement("div");
+        ov.className = "val-ov";
+        var f = (opts.fields || []).map(function (x) {
+          var h = '<label for="vf-' + x.name + '">' + esc(x.label) + "</label>";
+          if (x.type === "select") {
+            h += '<select id="vf-' + x.name + '"><option value="">Elegir…</option>' + x.options.map(function (o) {
+              return '<option' + (o === x.value ? " selected" : "") + ">" + esc(o) + "</option>";
+            }).join("") + "</select>";
+          } else if (x.type === "textarea") {
+            h += '<textarea id="vf-' + x.name + '" maxlength="' + (x.max || 300) + '" placeholder="' + esc(x.placeholder || "") + '"></textarea>';
+          } else {
+            h += '<input id="vf-' + x.name + '" type="' + (x.type || "text") + '" autocomplete="off">';
+          }
+          return h + (x.hint ? '<p class="hint">' + x.hint + "</p>" : "");
+        }).join("");
+        ov.innerHTML = '<div class="val-dlg" role="dialog" aria-modal="true" aria-labelledby="val-dlg-h">' +
+          '<h3 id="val-dlg-h">' + esc(opts.title) + "</h3>" + (opts.sub ? '<p class="sub">' + opts.sub + "</p>" : "") + f +
+          (opts.err ? '<p class="err">' + esc(opts.err) + "</p>" : '<p class="err" hidden></p>') +
+          '<div class="row"><button type="button" class="btn v-cancel">Cancelar</button><button type="button" class="btn btn-primary v-ok">' + esc(opts.ok || "Confirmar") + "</button></div></div>";
+        document.body.appendChild(ov);
+        var errEl = ov.querySelector(".err");
+        function close(v) { document.removeEventListener("keydown", onKey, true); ov.remove(); resolve(v); }
+        function ok() {
+          var out = {}, missing = null;
+          (opts.fields || []).forEach(function (x) {
+            var v = ov.querySelector("#vf-" + x.name).value.trim();
+            if (!v && !missing) missing = x;
+            out[x.name] = v;
+          });
+          if (missing) { errEl.hidden = false; errEl.textContent = missing.required || "Completa este campo."; ov.querySelector("#vf-" + missing.name).focus(); return; }
+          close(out);
+        }
+        function onKey(e) {
+          if (e.key === "Escape") { e.preventDefault(); close(null); }
+          else if (e.key === "Enter" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); ok(); }
+        }
+        ov.querySelector(".v-ok").addEventListener("click", ok);
+        ov.querySelector(".v-cancel").addEventListener("click", function () { close(null); });
+        ov.addEventListener("click", function (e) { if (e.target === ov) close(null); });
+        document.addEventListener("keydown", onKey, true);
+        setTimeout(function () { var first = ov.querySelector("select, textarea, input") || ov.querySelector(".v-ok"); first.focus(); }, 0);
+      });
+    }
+    function askKey(err) {
+      return dialog({
+        title: "Clave del equipo de Validaciones", ok: "Entrar", err: err,
+        sub: err ? "" : "Para registrar revisiones desde el panel, ingresa la clave del equipo. Se recuerda en este navegador.",
+        fields: [{ type: "password", name: "k", label: "Clave", required: "Ingresa la clave." }]
+      }).then(function (r) { return r ? r.k : null; });
+    }
+
+    // --- Comunicación con el Apps Script ---
+    function post(body) {
+      return fetch(VAL_API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body), redirect: "follow" })
+        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    }
+    function call(data) {
+      if (demo) return Promise.resolve({ ok: true, demo: true });
+      if (!configured()) return Promise.reject(new Error("Los botones aún no están conectados a la planilla (falta el enlace del Apps Script)."));
+      function attempt(key, retried) {
+        var body = { key: key }; Object.keys(data).forEach(function (k) { body[k] = data[k]; });
+        return post(body).then(function (res) {
+          if (res && res.error === "clave") {
+            clearKey();
+            if (retried) throw new Error("Clave incorrecta.");
+            return askKey("Clave incorrecta. Inténtalo de nuevo.").then(function (k) { if (!k) throw new Error("cancelado"); setKey(k); return attempt(k, true); });
+          }
+          if (!res || !res.ok) throw new Error((res && res.error) || "La planilla no respondió.");
+          return res;
+        });
+      }
+      var key = getKey();
+      if (key) return attempt(key, false);
+      return askKey().then(function (k) { if (!k) throw new Error("cancelado"); setKey(k); return attempt(k, false); });
+    }
+    function equipo() {
+      var local = {};
+      TASKS.forEach(function (t) { [t.resp, t.rev, t.apr].forEach(function (n) { if (n) local[n] = 1; }); });
+      var fallback = Object.keys(local).sort(function (a, b) { return a.localeCompare(b); });
+      if (equipoCache) return Promise.resolve(equipoCache);
+      if (demo || !configured()) return Promise.resolve(fallback);
+      return fetch(VAL_API_URL + "?action=equipo", { redirect: "follow" })
+        .then(function (r) { return r.json(); })
+        .then(function (res) { if (res && res.ok && res.equipo && res.equipo.length) { equipoCache = res.equipo; return equipoCache; } return fallback; })
+        .catch(function () { return fallback; });
+    }
+
+    // --- Botones de cada tarjeta ---
+    var I_DOC = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+    var I_BACK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
+    var I_SEND = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4z"/></svg>';
+    function btn(cls, act, id, icon, label) {
+      return '<button type="button" class="act ' + cls + '" data-act="' + act + '" data-id="' + esc(id) + '">' + icon + esc(label) + "</button>";
+    }
+    function actionsHTML(t) {
+      var h = "";
+      if (t.etapa === "Corrigiendo" && t.ultobs) h += '<p class="obs-last"><b>Observación:</b> ' + esc(t.ultobs) + "</p>";
+      if (t.link) h += '<a class="act open" href="' + esc(t.link) + '" target="_blank" rel="noopener">' + I_DOC + "Abrir documento</a>";
+      if (t.kind === "rev") {
+        h += btn("ok", "revisado", t.id, CHECK, "Revisado") + btn("back", "devolver", t.id, I_BACK, "Devolver con observaciones");
+      } else if (t.kind === "apr") {
+        h += btn("ok", "aprobado", t.id, CHECK, "Aprobado") + btn("back", "devolver", t.id, I_BACK, "Devolver con observaciones");
+      } else if (t.etapa === "Corrigiendo") {
+        h += btn("", "reentregar", t.id, I_SEND, "Reentregar corregido" + (t.rev ? " a " + first(t.rev) : ""));
+      } else if (t.etapa === "Por entregar") {
+        h += btn("", "entregar", t.id, I_SEND, "Entregar a revisión");
+      }
+      if (!t.link && (t.kind === "rev" || t.kind === "apr")) h += '<span class="nolink">Sin enlace al documento (columna «Enlace documento» en la planilla)</span>';
+      return h ? '<div class="acts">' + h + "</div>" : "";
+    }
+
+    function today() { return fmt(new Date()); }
+    var SUB_GMP = "Esto registra el avance en el panel. La revisión y firma formales se hacen en el documento.";
+
+    function run(act, t, button) {
+      var name = esc(t.waiting), docTxt = "<b>" + esc(t.id) + "</b> · " + esc(t.doc);
+      var p;
+      if (act === "revisado") {
+        p = equipo().then(function (eq) {
+          return dialog({ title: "✅ Marcar como revisado", ok: "Revisado",
+            sub: docTxt + "<br>Revisa: <b>" + name + "</b>. " + SUB_GMP,
+            fields: [{ type: "select", name: "persona", label: "Pasa a aprobación de", options: eq, value: t.apr, required: "Elige quién aprueba." }] });
+        }).then(function (r) { return r && { send: { action: "revisado", persona: r.persona }, set: { apr: r.persona, fapr: today() }, msg: t.id + " revisado. Pasa a aprobación de " + r.persona + "." }; });
+      } else if (act === "aprobado") {
+        p = dialog({ title: "✅ Marcar como aprobado", ok: "Aprobado", sub: docTxt + "<br>Aprueba: <b>" + name + "</b>. El documento queda cerrado. " + SUB_GMP })
+          .then(function (r) { return r && { send: { action: "aprobado" }, set: { fcierre: today() }, msg: t.id + " aprobado y cerrado." }; });
+      } else if (act === "devolver") {
+        p = dialog({ title: "↩ Devolver con observaciones", ok: "Devolver",
+          sub: docTxt + "<br>Vuelve a <b>" + esc(t.resp) + "</b> para corregir.",
+          fields: [{ type: "textarea", name: "obs", label: "Observación breve", max: 300, placeholder: "Ej.: Corregir criterios de aceptación (ver comentarios en el documento).",
+            hint: "Deja el detalle como comentarios dentro del documento.", required: "Escribe una observación breve." }] })
+          .then(function (r) {
+            if (!r) return null;
+            var set = { fobs: today(), freent: "", ultobs: today() + " · " + t.waiting + ": " + r.obs };
+            if (t.kind === "apr") set.fapr = "";
+            return { send: { action: "devolver", obs: r.obs }, set: set, msg: t.id + " devuelto a " + first(t.resp) + " con observaciones." };
+          });
+      } else if (act === "reentregar") {
+        p = dialog({ title: "Reentregar corregido", ok: "Reentregar", sub: docTxt + "<br>Vuelve a revisión de <b>" + esc(t.rev || "—") + "</b>." })
+          .then(function (r) { return r && { send: { action: "reentregar" }, set: { freent: today() }, msg: t.id + " reentregado a " + first(t.rev) + "." }; });
+      } else if (act === "entregar") {
+        p = equipo().then(function (eq) {
+          return dialog({ title: "Entregar a revisión", ok: "Entregar", sub: docTxt,
+            fields: [{ type: "select", name: "persona", label: "Entregar a", options: eq, value: t.rev, required: "Elige quién revisa." }] });
+        }).then(function (r) { return r && { send: { action: "entregar", persona: r.persona }, set: { rev: r.persona, frev: today() }, msg: t.id + " entregado a revisión de " + r.persona + "." }; });
+      }
+      return p.then(function (plan) {
+        if (!plan) return;
+        busy = true; if (button) button.disabled = true;
+        var data = plan.send; data.id = t.id; data.etapa = t.kind === "rev" ? "rev" : t.kind === "apr" ? "apr" : t.etapa === "Corrigiendo" ? "fix" : "entregar"; data.por = t.waiting;
+        return call(data).then(function (res) {
+          var prev = pend[t.id] && Date.now() - pend[t.id].at < PEND_MS ? pend[t.id].set : {};
+          pend[t.id] = { at: Date.now(), set: Object.assign({}, prev, plan.set) }; savePend();
+          // Se muestra el cambio de inmediato (en modo ejemplo, solo en pantalla)
+          TASKS = TASKS.map(function (x) { return x.id === t.id ? toTask(applyPending(rowOf(x))) : x; });
+          render();
+          toast(plan.msg + (res.demo ? " (modo ejemplo: no se guardó)" : ""));
+        });
+      }).catch(function (e) {
+        if (e && e.message === "cancelado") return;
+        toast(e && e.message ? e.message : "No se pudo guardar.", true);
+      }).then(function () { busy = false; if (button && document.body.contains(button)) button.disabled = false; });
+    }
+    function rowOf(x) { var row = []; Object.keys(C).forEach(function (k) { row[C[k]] = x[k] instanceof Date ? fmt(x[k]) : (x[k] || ""); }); return row; }
+
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button.act[data-act]");
+      if (!b || busy) return;
+      var id = b.getAttribute("data-id");
+      var t = TASKS.filter(function (x) { return x.id === id; })[0];
+      if (t) run(b.getAttribute("data-act"), t, b);
+    });
+
+    return { actionsHTML: actionsHTML, applyPending: applyPending };
+  })();
+
   // ===== Carga =====
   function setSync(state, msg) {
     var el = document.getElementById("sync");
@@ -994,7 +1241,7 @@
       if (all && all.length) mapColumns(all[0]);
       var rows = demo ? demoRows() : all.slice(1);
       if (!demo && text && /^\s*<!DOCTYPE|<html/i.test(text)) throw new Error("sin acceso");
-      TASKS = rows.filter(function (c) { return c && (c[C.doc] || "").trim(); }).map(toTask);
+      TASKS = rows.filter(function (c) { return c && (c[C.doc] || "").trim(); }).map(function (c) { return toTask(VAL.applyPending(c)); });
       document.getElementById("notice").hidden = true;
       setSync("live", demo ? "Datos de ejemplo" : "En vivo · actualizado " + new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) + " · " + plural(TASKS.length, "documento", "documentos"));
       if (manual) { var sy = document.getElementById("sync"); sy.classList.add("flash"); setTimeout(function () { sy.classList.remove("flash"); }, 1600); }
