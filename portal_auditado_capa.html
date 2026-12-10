@@ -156,8 +156,11 @@
 // Manual según área: los reportes de Control de Calidad (AUD-CC) abren el manual con ejemplos de laboratorio.
 function setManualPorCodigo(codigo){
   var a = document.getElementById('btn-manual'); if(!a) return;
-  var cc = /^AUD-?CC/i.test(String(codigo||'').replace(/\s+/g,'').trim());
-  a.href = cc ? 'Manual_respuesta_hallazgos_auditoria_CC.pdf' : 'Manual_respuesta_hallazgos_auditoria.pdf';
+  var c = String(codigo||'').replace(/\s+/g,'').trim().toUpperCase();
+  // Manual propio por auditoría (con su código y enlace); si no hay, el general del área o el general.
+  var porCodigo = {'AUD-CC01-26':'Manual_respuesta_hallazgos_auditoria_CC-01-26.pdf'};
+  var cc = /^AUD-?CC/.test(c);
+  a.href = porCodigo[c] || (cc ? 'Manual_respuesta_hallazgos_auditoria_CC.pdf' : 'Manual_respuesta_hallazgos_auditoria.pdf');
 }
 setManualPorCodigo(new URLSearchParams(location.search).get('codigo'));
 </script>
