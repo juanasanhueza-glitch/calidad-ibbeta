@@ -108,6 +108,19 @@
   .c-Sin-reporte,.c-Vencido,.c-ROJO,.c-Rojo,.c-Pendiente-rojo{background:var(--bad-bg);color:#991B1B}
   .c-NA,.c-Dado-de-baja,.c-Baja-definitiva,.c-No-aplica{background:var(--na-bg);color:#334155}
   .c-De-baja{background:#F1F5F9;color:#94A3B8}
+  .c-Suspendido{background:#DC2626;color:#fff;font-weight:800;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 0 0 2px #FECACA}
+  .c-Suspendido::before{content:"⛔"}
+  .d-head .c-Suspendido{font-size:12px;padding:3px 10px;animation:susp 1.6s ease-in-out infinite}
+  @keyframes susp{0%,100%{box-shadow:0 0 0 2px rgba(254,202,202,.9)}50%{box-shadow:0 0 0 6px rgba(220,38,38,.35)}}
+  @media (prefers-reduced-motion:reduce){.d-head .c-Suspendido{animation:none}}
+  .d-head.susp{background:linear-gradient(135deg,#7F1D1D,#B91C1C)}
+  tr.r-SUSP td{background:#FEE2E2} tr.r-SUSP td:first-child{box-shadow:inset 4px 0 0 #DC2626}
+  .susp-box{display:flex;gap:1rem;align-items:center;background:#FEF2F2;border:2px solid #DC2626;border-radius:12px;padding:.9rem;margin-bottom:1rem}
+  .susp-box img{width:240px;max-width:45%;border-radius:8px;border:1px solid #FCA5A5;background:#fff;cursor:zoom-in}
+  .susp-box .st{font:900 20px/1.1 'Arial Black',Arial,sans-serif;color:#B91C1C;letter-spacing:.04em}
+  .susp-box .ss{font-size:12px;color:#7F1D1D;margin-top:.45rem;line-height:1.5}
+  .susp-box .ss b{color:#7F1D1D}
+  @media (max-width:560px){.susp-box{flex-direction:column;align-items:stretch}.susp-box img{width:100%;max-width:none}}
   .c-Cerrado{background:var(--ok-bg);color:#166534}
   .c-En-proceso{background:#E0F2FE;color:#075985}
   .c-En-firma{background:#EDE9FE;color:#5B21B6}
@@ -261,6 +274,8 @@
   .sello span{display:block;margin-top:.25rem;font:700 9.5px/1.2 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase}
   .sello.def{color:#C8102E}
   .sello.tmp{color:#B45309}
+  .sello.sus{color:#DC2626}
+  .pwrap.susp img{filter:saturate(.6);opacity:.85}
   .sello::after{content:"";position:absolute;inset:-3px;border-radius:6px;opacity:.18;
     background:repeating-linear-gradient(115deg,transparent 0 3px,#fff 3px 4px,transparent 4px 9px)}
   .photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--ice);border:1px solid var(--border)}
@@ -461,6 +476,7 @@ function detectarHoja(rows){
 }
 /* Situación: acepta "Dado de baja", "De baja", "Baja definitiva", "Baja temporal", "Operativo"… */
 function sitNorm(x){ const t = nk(x).trim(); if (!t) return '';
+  if (t.includes('suspend')) return 'Suspendido';
   if (t.includes('temporal')) return 'Baja temporal';
   if (t.includes('baja')) return 'Dado de baja';
   if (t.startsWith('operativ') || t === 'vigente' || t === 'activo') return 'Operativo';
@@ -745,7 +761,7 @@ function vMaestro(){
       {h:'Área', f:e=>esc(e.area)}, {h:'Ubicación', cl:'muted', f:e=>esc(e.ubic)}, {h:'Situación', f:e=>chip(e.pendiente?'Pendiente de incorporar':e.sit)},
       {h:'Calibración', f:e=>chip(e.estCal)}, {h:'Calificación', f:e=>chip(e.estQ)}, {h:'Mantenimiento', f:e=>chip(e.estM)},
       {h:'Verificación', f:e=>e.nivel==='OK' ? chip('OK') : chip(e.nivel, ` · ${e.alerts.length}`)}],
-      R, {id:e=>e.id, rowClass:e=>`click r-${e.nivel}`});
+      R, {id:e=>e.id, rowClass:e=>`click r-${e.sit==='Suspendido'?'SUSP':e.nivel}`});
   };
   const bind = (id,k) => $(id).addEventListener('input', ev => { FM[k] = ev.target.value; draw(); });
   bind('#fq','q'); bind('#fa','area'); bind('#fs','sit'); bind('#fn','niv'); bind('#fg','gen');
@@ -825,7 +841,7 @@ function vModulo(key){
       {h:'Vence', f:e=>vencTxt(e[key][0]?.vence, e[estK])}, {h:'Estado', f:e=>chip(e[estK]) + (!isCal && /^Por confirmar/.test(e[key][0]?.regla||'') ? ' '+chip('Por confirmar') : '')},
       {h:isCal?'Certificado':'Informe', f:e=>(!isCal && DEMO && DEMO[e.id]) ? `<a class="doc" href="${esc(DEMO[e.id].informe)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">📄 Ver</a>` : docLink(e[key][0]?.link, 'Ver')},
       {h:'Historial', cl:'muted', f:e=>e[key].length ? e[key].length+' reg.' : ''}],
-      R, {id:e=>e.id, rowClass:e=>`click r-${e.nivel==='ROJO' && e.alerts.some(a=>a.nivel==='Rojo' && /Calibr|Calific/.test(a.mod)) ? 'ROJO' : ''}`});
+      R, {id:e=>e.id, rowClass:e=>e.sit==='Suspendido'?'click r-SUSP':`click r-${e.nivel==='ROJO' && e.alerts.some(a=>a.nivel==='Rojo' && /Calibr|Calific/.test(a.mod)) ? 'ROJO' : ''}`});
   };
   const bind = (id,k) => $(id).addEventListener('input', ev => { F[k] = ev.target.value; draw(); });
   bind('#mq','q'); bind('#ma','area'); bind('#me','est'); bind('#ms','sit'); bind('#mh','hz'); bind('#mn','ente'); if (isCal) bind('#mx','modo');
@@ -874,7 +890,7 @@ function vProgMant(){
   tabla($('#t1'), [
     {h:'N°', cl:'id', f:e=>esc(e.id)}, {h:'Equipo', f:e=>esc(e.tipo)}, {h:'Área', f:e=>esc(e.area)}, {h:'Tipo de intervención', f:e=>esc(e.m[0].tipo)},
     {h:'Fecha', f:e=>fd(e.m[0].fecha)}, {h:'N° documento', cl:'nw', f:e=>esc(e.m[0].cert)}, {h:'Ejecutor', cl:'muted', f:e=>esc(e.m[0].ente)},
-    {h:'Vence', f:e=>vencTxt(e.m[0].vence,e.estM)}, {h:'Estado', f:e=>chip(e.estM)}, {h:'Situación', f:e=>chip(e.sit)}], mant, {id:e=>e.id, rowClass:e=>`click r-${e.sit!=='Operativo'?'AMARILLO':''}`});
+    {h:'Vence', f:e=>vencTxt(e.m[0].vence,e.estM)}, {h:'Estado', f:e=>chip(e.estM)}, {h:'Situación', f:e=>chip(e.sit)}], mant, {id:e=>e.id, rowClass:e=>`click r-${e.sit==='Suspendido'?'SUSP':e.sit!=='Operativo'?'AMARILLO':''}`});
   tabla($('#t2'), [
     {h:'N°', cl:'id', f:r=>esc(r['ID'])}, {h:'Equipo', f:r=>esc(r['Tipo'])}, {h:'Área', f:r=>esc(r['Área'])}, {h:'Ente', cl:'muted', f:r=>esc(r['Ente'])},
     ...M.map((m,i) => ({h:m.slice(0,3), f:r => (+r[m]===1) ? `<span class="mk" style="opacity:${i<mesHoy?.45:1}"></span>` : ''})),
@@ -1041,12 +1057,15 @@ function abrir(id){
   const kv = (k, val) => `<div><dt>${k}</dt><dd>${esc(empty(val)?'—':val)}</dd></div>`;
   const b = e.baja;
   $('#drawer').innerHTML = `
-    <div class="d-head"><button class="close" aria-label="Cerrar">×</button>
+    <div class="d-head${e.sit==='Suspendido'?' susp':''}"><button class="close" aria-label="Cerrar">×</button>
       <div class="d-id">N° interno ${esc(e.id)}${e.padre ? (() => { const pa = MODEL.eq.get(K(e.padre)); return ` · instrumento de <a href="#" style="color:inherit;text-decoration:underline" onclick="event.preventDefault();abrir('${esc(e.padre)}')">${esc(e.padre)}${pa ? ' ' + esc(pa.tipo) : ''}</a>`; })() : ''}</div>
       <div class="d-title">${esc(e.tipo || 'Equipo sin nombre')}</div>
       <div class="d-chips">${chip(e.sit)} ${e.cat?`<span class="chip c-Sin-registro">${esc(e.cat)}</span>`:''} ${e.area?`<span class="chip c-Sin-registro">Área ${esc(e.area)}</span>`:''} ${e.nivel!=='OK'?chip(e.nivel, ` · ${e.alerts.length} por verificar`):chip('OK',' · sin observaciones')}</div>
     </div>
     <div class="d-body">
+      ${e.sit === 'Suspendido' ? (() => { const r = `fotos/rotulos/${encodeURIComponent(String(e.id).replace(/\s+/g,''))}`;
+          return `<div class="susp-box" role="alert"><a href="${r}.png" target="_blank" rel="noopener" style="display:contents"><img src="${r}.png" data-alt="${r}.jpg|${r}.jpeg" alt="Rótulo de equipo suspendido ${esc(e.id)}" onerror="const a=(this.dataset.alt||'').split('|').filter(Boolean); if(a.length){this.dataset.alt=a.slice(1).join('|'); this.src=a[0];} else {this.remove();}"></a>
+            <div><div class="st">⛔ NO USAR<br>EQUIPO SUSPENDIDO</div><div class="ss">Este equipo está rotulado y bloqueado para uso.<br><b>El retiro del rótulo sólo con autorización de QA.</b></div></div></div>`; })() : ''}
       ${e.alerts.length ? `<div class="section-label"><span>Qué verificar</span></div><div class="alerts">${e.alerts.sort((a,b)=>(a.nivel==='Rojo'?0:1)-(b.nivel==='Rojo'?0:1)).map(a=>`<div class="alert ${a.nivel}"><div class="m">${esc(a.mod)} · ${esc(a.nivel)}</div><div class="t">${esc(a.que)}</div><div class="a">→ ${esc(a.acc)}</div></div>`).join('')}</div>` : ''}
       ${(() => { let dm = DEMO && DEMO[e.id];
         if (!dm) { const q = e.q[0]; if (!q || !q.dictamen) return '';
@@ -1091,8 +1110,9 @@ function abrir(id){
           const onerr = `const a=(this.dataset.alt||'').split('|').filter(Boolean); if(a.length){this.dataset.alt=a.slice(1).join('|'); this.src=a[0];} else {this.parentNode.outerHTML=window.__ph[${JSON.stringify(String(e.id)).replace(/"/g,"'")}];}`;
           const fbaja = e.baja ? pd(e.baja['Fecha de baja']) : null;
           const sello = e.sit === 'Dado de baja' ? `<div class="sello def" title="Equipo dado de baja"><b>DADO DE BAJA</b><span>Fuera de servicio${fbaja ? ' · ' + fd(fbaja) : ''}</span></div>`
-                      : e.sit === 'Baja temporal' ? `<div class="sello tmp" title="Baja temporal"><b>BAJA TEMPORAL</b><span>Temporalmente fuera de servicio</span></div>` : '';
-          const wcls = e.sit === 'Dado de baja' ? ' baja' : e.sit === 'Baja temporal' ? ' temp' : '';
+                      : e.sit === 'Baja temporal' ? `<div class="sello tmp" title="Baja temporal"><b>BAJA TEMPORAL</b><span>Temporalmente fuera de servicio</span></div>`
+                      : e.sit === 'Suspendido' ? `<div class="sello sus" title="Equipo suspendido"><b>SUSPENDIDO</b><span>No usar · autorización QA</span></div>` : '';
+          const wcls = e.sit === 'Dado de baja' ? ' baja' : e.sit === 'Baja temporal' ? ' temp' : e.sit === 'Suspendido' ? ' susp' : '';
           return `<div class="photo" style="margin-bottom:.7rem"><div class="pwrap${wcls}">${dm ? `<div class="pimg"><img src="${esc(cands[0])}" alt="Foto del equipo ${esc(e.id)}"></div>`
             : `<div class="pimg" data-ph="1"><img src="${esc(cands[0])}" data-alt="${esc(cands.slice(1).join('|'))}" alt="Foto del equipo ${esc(e.id)}" referrerpolicy="no-referrer" onerror="${esc(onerr)}"></div>`}${sello}</div>
         <div class="pt">${dm ? `<div style="font-size:10px;margin-bottom:.3rem">📷 ${esc(dm.fotoTxt)}</div>${Object.entries(dm.ficha).map(([k,x])=>`${esc(k)}: <b>${esc(x)}</b>`).join('<br>')}<br>${esc(e.ubic||'')}` : `<b>${esc(e.tipo)}</b><br>${esc([e.marca,e.modelo].filter(x=>!empty(x)).join(' · ')) || 'Marca y modelo sin registrar'}<br>Serie: ${esc(empty(e.serie)?'—':e.serie)}<br>${esc(e.ubic||'')}`}</div></div>`; })()}
