@@ -158,7 +158,7 @@ function setManualPorCodigo(codigo){
   var a = document.getElementById('btn-manual'); if(!a) return;
   var c = String(codigo||'').replace(/\s+/g,'').trim().toUpperCase();
   // Manual propio por auditoría (con su código y enlace); si no hay, el general del área o el general.
-  var porCodigo = {'AUD-CC01-26':'Manual_respuesta_hallazgos_auditoria_CC-01-26.pdf'};
+  var porCodigo = {'AUD-CC01-26':'Manual_respuesta_hallazgos_auditoria_CC-01-26.pdf','AUD-BB01-26':'Manual_respuesta_hallazgos_auditoria_BB-01-26.pdf'};
   var cc = /^AUD-?CC/.test(c);
   a.href = porCodigo[c] || (cc ? 'Manual_respuesta_hallazgos_auditoria_CC.pdf' : 'Manual_respuesta_hallazgos_auditoria.pdf');
 }
