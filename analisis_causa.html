@@ -155,6 +155,11 @@ let F = null;           // hallazgo
 let A = null;           // análisis en edición
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+// Descripción del hallazgo para el auditado: si el hallazgo (p. ej. una reincidencia) no tiene
+// «descripcionHallazgo», se usa el texto de «requerimiento», igual que en el reporte de auditoría.
+function descHallazgo(f){ if(!f) return ''; const d=String(f.descripcionHallazgo||'').trim(); if(d) return d; return String(f.requerimiento||'').replace(/^\s*\[Reincidencia\]\s*/i,'').replace(/\s*\(REINCIDENTE de [^)]*\)\s*$/i,'').trim(); }
+function esReincid(f){ return !!(f && (f.esReincidente || /\[Reincidencia\]|REINCIDENTE de/i.test(String(f.requerimiento||'')))); }
+
 function hoy(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function dmy(v){ if(!v) return ''; const m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3]+'/'+m[2]+'/'+m[1] : v; }
 function critClase(c){ c=(c||'').toLowerCase(); return c.includes('crít')||c.includes('crit') ? 'critico' : c.includes('mayor') ? 'mayor' : 'menor'; }
@@ -208,7 +213,7 @@ function revisar(){
   const ultimo = cad.length ? (cad[0].porques.filter(p=>p.trim()).slice(-1)[0]||'') : '';
   if(/error humano|olvido|falta de capacitaci|descuido|no se capacit/i.test(ultimo)) av.push({t:'err', m:'El último «por qué» apunta a una persona (error humano, olvido, falta de capacitación). Siga preguntando por qué ocurrió eso, hasta llegar a una causa del sistema sobre la que se pueda actuar.'});
   if(!A.causaRaiz.trim()) av.push({t:'err', m:'Escriba la causa raíz.'});
-  else if(F.descripcionHallazgo && A.causaRaiz.trim().toLowerCase().slice(0,60) === String(F.descripcionHallazgo).trim().toLowerCase().slice(0,60)) av.push({t:'err', m:'La causa raíz repite el hallazgo. Debe explicar por qué ocurrió, no qué se encontró.'});
+  else if(descHallazgo(F) && A.causaRaiz.trim().toLowerCase().slice(0,60) === String(descHallazgo(F)).trim().toLowerCase().slice(0,60)) av.push({t:'err', m:'La causa raíz repite el hallazgo. Debe explicar por qué ocurrió, no qué se encontró.'});
   if(!A.plan.some(p=>p.tipo!=='Corrección inmediata' && p.que.trim())) av.push({t:'err', m:'Agregue al menos una acción correctiva o preventiva que ataque la causa raíz (la corrección inmediata sola no evita que se repita).'});
   A.plan.filter(p=>p.que.trim()).forEach((p,i) => {
     if(!p.responsable.trim() || !p.fecha) av.push({t:'err', m:`Acción ${i+1} («${p.tipo}»): indique responsable y fecha.`});
@@ -231,7 +236,7 @@ function render(){
       <h2>Hallazgo ${NUM?('N°'+esc(NUM)):''} · ${esc(CODIGO)} <span class="crit ${critClase(F.criticidad)}">${esc(F.criticidad||'Sin clasificar')}</span></h2>
       <div class="dato"><b>Requisito:</b> ${esc((F.requisitoCitado||'').trim()||(F.refCompleta||'').trim()||F.ref||F.requerimiento||'')}</div>
       <div class="dato"><b>Hallazgo:</b></div>
-      <div class="caja-ro">${esc(F.descripcionHallazgo||'')}</div>
+      <div class="caja-ro">${esc(descHallazgo(F))}</div>
       ${F.evidenciaObjetiva ? `<div class="dato" style="margin-top:8px;"><b>Evidencia objetiva:</b></div><div class="caja-ro">${esc(F.evidenciaObjetiva)}</div>` : ''}
       ${requiere(F) ? `<p class="ayuda no-print" style="margin:10px 0 0;">Para hallazgos NC Crítico y NC Mayor, este análisis es requerido antes de responder el plan de acción en el portal.</p>` : ''}
     </div>
@@ -344,7 +349,7 @@ function reporteHtml(){
       <td>Reporte: <b>${esc(CODIGO)}</b><br>Hallazgo N°${esc(NUM)} · ${esc(F.criticidad||'')}<br>Fecha del análisis: ${esc(dmy(A.fecha))} · Estado: ${A.estado==='completado'?'Completado':'Borrador'}</td></tr></table>
     <h3>Hallazgo</h3>
     <table><tr><th style="width:22%">Requisito</th><td>${esc((F.requisitoCitado||'').trim()||(F.refCompleta||'').trim()||F.ref||F.requerimiento||'')}</td></tr>
-      <tr><th>Hallazgo</th><td class="txt">${esc(F.descripcionHallazgo||'')}</td></tr>
+      <tr><th>Hallazgo</th><td class="txt">${esc(descHallazgo(F))}</td></tr>
       ${F.evidenciaObjetiva?`<tr><th>Evidencia objetiva</th><td class="txt">${esc(F.evidenciaObjetiva)}</td></tr>`:''}</table>
     <h3>1. Análisis 6M</h3>
     <table><thead><tr><th style="width:22%">Factor</th><th>Lo observado</th></tr></thead><tbody>

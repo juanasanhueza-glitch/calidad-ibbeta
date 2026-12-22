@@ -186,6 +186,11 @@ const app = document.getElementById('app');
 const normalizarCodigo = s => (s || '').trim().toLowerCase();
 const todayStr = () => new Date().toISOString().slice(0,10);
 const esc = s => (s == null ? '' : String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Descripción del hallazgo para el auditado: si el hallazgo (p. ej. una reincidencia) no tiene
+// «descripcionHallazgo», se usa el texto de «requerimiento», igual que en el reporte de auditoría.
+function descHallazgo(f){ if(!f) return ''; const d=String(f.descripcionHallazgo||'').trim(); if(d) return d; return String(f.requerimiento||'').replace(/^\s*\[Reincidencia\]\s*/i,'').replace(/\s*\(REINCIDENTE de [^)]*\)\s*$/i,'').trim(); }
+function esReincid(f){ return !!(f && (f.esReincidente || /\[Reincidencia\]|REINCIDENTE de/i.test(String(f.requerimiento||'')))); }
+
 
 // Observaciones de Calidad sobre la respuesta (las notas internas no se muestran al área)
 function observacionesCalidadHtml(f){
@@ -439,8 +444,8 @@ function renderFindings(audit, findings){
       </div>
       <div class="finding-req"><span style="font-weight:700;">Requisito vulnerado:</span> ${esc(requisitoParaAuditado(f))}</div>
       ${preguntaChecklistParaAuditado(f) ? `<div class="finding-ref" style="margin-bottom:6px; font-weight:400;">Punto verificado: ${esc(preguntaChecklistParaAuditado(f))}</div>` : ''}
-      ${f.esReincidente ? '<div class="reincidente-flag">🔁 Reincidente — ya se había detectado antes</div>' : ''}
-      <div class="finding-desc">${esc(f.descripcionHallazgo || '(sin descripción registrada)')}</div>
+      ${esReincid(f) ? '<div class="reincidente-flag">🔁 Reincidente — ya se había detectado antes</div>' : ''}
+      <div class="finding-desc">${esc(descHallazgo(f) || '(sin descripción registrada)')}</div>
 
       <div class="field">
         <div class="evidencia-section-label">🔒 Evidencia objetiva del hallazgo (registrada por Calidad)</div>
